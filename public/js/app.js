@@ -463,12 +463,15 @@ function renderActiveAlerts() {
 }
 
 function renderFeed() {
-  const msgs = [...(state.group.messages || [])].slice(-40).reverse();
+  const msgs = [...(state.group.messages || [])].slice(-60).reverse();
   document.getElementById('feed-count').textContent = state.group.messages?.length || 0;
+  const myId = state.profile?.memberId;
 
   const html = msgs
     .map((m) => {
       const reacts = m.reactions || {};
+      const isMine = myId && m.senderId && m.senderId === myId && m.type === 'chat';
+      const z = m.zoneId ? getZone(m.zoneId) : null;
       const reactButtons = ['😱', '🏃', '😂', '✅']
         .map(
           (emo) => `<button class="react-btn" data-react-id="${m.id}" data-emoji="${emo}">${emo}${reacts[emo] ? ` ${reacts[emo]}` : ''}</button>`
@@ -477,11 +480,11 @@ function renderFeed() {
       const avSvg = m.avatar === 'dean' || m.type === 'alert'
         ? renderDeanSvg(32, m.spotterType || 'dean')
         : renderAvatarSvg(m.avatar || 'chai', 32);
-      return `<div class="msg-row type-${m.type || 'chat'}">
+      return `<div class="msg-row type-${m.type || 'chat'} ${isMine ? 'is-mine' : ''}">
         <div>${avSvg}</div>
         <div class="msg-body">
           <div class="msg-meta">
-            <span>${esc(m.senderName || 'Squad')}</span>
+            <span>${esc(isMine ? 'You' : (m.senderName || 'Squad'))}${z ? ` · ${z.emoji} ${esc(zoneLabel(z, state.lang))}` : ''}</span>
             <span>${formatTimeAgo(m.timestamp)}</span>
           </div>
           <div class="msg-text">${esc(m.text)}</div>
@@ -494,11 +497,25 @@ function renderFeed() {
   ['feed-list-mobile', 'feed-list-side'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.innerHTML = html || `<div class="muted small">No messages yet.</div>`;
+    el.innerHTML = html || `<div class="muted small">Abhi koi message nahi hai — pehla message bhejo! 💬</div>`;
     el.querySelectorAll('.react-btn').forEach((btn) =>
       btn.addEventListener('click', () => store.reactMessage(btn.dataset.reactId, btn.dataset.emoji))
     );
   });
+
+  // Unread badge counter on Chat dock button when user is on another tab!
+  const badge = document.getElementById('chat-unread-badge');
+  if (badge) {
+    const total = state.group.messages?.length || 0;
+    if (state.activeTab === 'feed') {
+      state.lastReadMsgCount = total;
+      badge.classList.add('hidden');
+    } else {
+      const unread = Math.max(0, total - (state.lastReadMsgCount ?? total));
+      badge.textContent = unread > 9 ? '9+' : unread;
+      badge.classList.toggle('hidden', unread === 0);
+    }
+  }
 }
 
 function renderSquad() {
@@ -935,6 +952,10 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-view').forEach((el) => el.classList.remove('active'));
   document.getElementById(`view-${tab}`)?.classList.add('active');
   document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'feed') {
+    state.lastReadMsgCount = state.group?.messages?.length || 0;
+    document.getElementById('chat-unread-badge')?.classList.add('hidden');
+  }
   if (tab === 'map') {
     renderMap();
     invalidateLiveMap();
@@ -1174,6 +1195,25 @@ function bindEvents() {
     await switchToGroup(g.code);
     closeModal('switch-modal');
     showToast(`✨ Squad "${g.name}" created! Code: ${g.code}`, 'green');
+  });
+
+  // One-tap quick student chat callouts
+  document.querySelectorAll('[data-qchat]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.qchat;
+      const res = await store.sendMessage({
+        senderId: state.profile?.memberId,
+        senderName: state.profile?.name || 'Student',
+        avatar: state.profile?.avatar || 'chai',
+        zoneId: getMyZoneId(),
+        text
+      });
+      if (res?.group) {
+        state.group = res.group;
+        renderFeed();
+      }
+      showToast('💬 Sent to squad!', 'green');
+    });
   });
 
   ['mobile', 'side'].forEach((kind) => {

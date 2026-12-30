@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bbda-v8';
+const CACHE_NAME = 'bbda-v9';
 const ASSETS = [
   '/',
   '/index.html',
