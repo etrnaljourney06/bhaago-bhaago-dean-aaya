@@ -6,20 +6,34 @@ let zoneLayersGroup = null;
 let markerLayersGroup = null;
 let userDotMarker = null;
 let currentTileLayer = null;
-let currentStyle = 'street'; // 'street' | 'satellite'
+let currentLabelsLayer = null;
+let currentStyle = 'satellite'; // Default to real Satellite Mode!
 let lastCenterKey = '';
 
-function createTileLayer(style) {
+function addBaseTiles(map, style) {
+  if (currentTileLayer) {
+    map.removeLayer(currentTileLayer);
+    currentTileLayer = null;
+  }
+  if (currentLabelsLayer) {
+    map.removeLayer(currentLabelsLayer);
+    currentLabelsLayer = null;
+  }
   if (style === 'satellite') {
-    return L.tileLayer(
+    currentTileLayer = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       { maxZoom: 20, attribution: '© Esri Satellite' }
-    );
+    ).addTo(map);
+    currentLabelsLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 20, opacity: 0.9 }
+    ).addTo(map);
+  } else {
+    currentTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
   }
-  return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 20,
-    attribution: '© OpenStreetMap'
-  });
 }
 
 export function isLeafletReady() {
@@ -34,15 +48,15 @@ export function destroyLiveMap() {
     markerLayersGroup = null;
     userDotMarker = null;
     currentTileLayer = null;
+    currentLabelsLayer = null;
     lastCenterKey = '';
   }
 }
 
 export function toggleRealMapStyle() {
-  currentStyle = currentStyle === 'street' ? 'satellite' : 'street';
+  currentStyle = currentStyle === 'satellite' ? 'street' : 'satellite';
   if (mapInstance && isLeafletReady()) {
-    if (currentTileLayer) mapInstance.removeLayer(currentTileLayer);
-    currentTileLayer = createTileLayer(currentStyle).addTo(mapInstance);
+    addBaseTiles(mapInstance, currentStyle);
   }
   return currentStyle;
 }
@@ -82,7 +96,7 @@ export function renderLiveLeafletMap(container, state) {
       zoomControl: false,
       attributionControl: false
     });
-    currentTileLayer = createTileLayer(currentStyle).addTo(mapInstance);
+    addBaseTiles(mapInstance, currentStyle);
     zoneLayersGroup = L.layerGroup().addTo(mapInstance);
     markerLayersGroup = L.layerGroup().addTo(mapInstance);
     lastCenterKey = centerKey;

@@ -2,7 +2,8 @@ let authToken = localStorage.getItem('bbda_admin_token') || '';
 let activeGroup = null;
 let adminMap = null;
 let adminTile = null;
-let adminMapStyle = 'street';
+let adminLabels = null;
+let adminMapStyle = 'satellite'; // Default to real Satellite Mode!
 let adminOverlay = null;
 let dropMode = false;
 
@@ -31,17 +32,30 @@ async function api(url, opts = {}) {
   return data;
 }
 
-function makeTile(style) {
+function applyAdminBaseTiles(map, style) {
+  if (adminTile) {
+    map.removeLayer(adminTile);
+    adminTile = null;
+  }
+  if (adminLabels) {
+    map.removeLayer(adminLabels);
+    adminLabels = null;
+  }
   if (style === 'satellite') {
-    return L.tileLayer(
+    adminTile = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       { maxZoom: 20, attribution: '© Esri Satellite' }
-    );
+    ).addTo(map);
+    adminLabels = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 20, opacity: 0.9 }
+    ).addTo(map);
+  } else {
+    adminTile = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
   }
-  return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 20,
-    attribution: '© OpenStreetMap'
-  });
 }
 
 function ensureAdminMap() {
@@ -49,7 +63,7 @@ function ensureAdminMap() {
   const c = activeGroup.campusCenter || { lat: 28.6139, lng: 77.2090 };
   if (!adminMap) {
     adminMap = L.map('admin-map', { center: [c.lat, c.lng], zoom: c.calibrated ? 18 : 16 });
-    adminTile = makeTile(adminMapStyle).addTo(adminMap);
+    applyAdminBaseTiles(adminMap, adminMapStyle);
     adminOverlay = L.layerGroup().addTo(adminMap);
 
     adminMap.on('click', (e) => {
@@ -334,11 +348,8 @@ document.getElementById('btn-refresh').addEventListener('click', refreshOverview
 document.getElementById('btn-drop-mode').addEventListener('click', () => toggleDropMode());
 
 document.getElementById('btn-map-style').addEventListener('click', () => {
-  adminMapStyle = adminMapStyle === 'street' ? 'satellite' : 'street';
-  if (adminMap && adminTile) {
-    adminMap.removeLayer(adminTile);
-    adminTile = makeTile(adminMapStyle).addTo(adminMap);
-  }
+  adminMapStyle = adminMapStyle === 'satellite' ? 'street' : 'satellite';
+  if (adminMap) applyAdminBaseTiles(adminMap, adminMapStyle);
   document.getElementById('btn-map-style').textContent = adminMapStyle === 'satellite' ? '🗺️ Street Map' : '🛰️ Satellite';
 });
 
