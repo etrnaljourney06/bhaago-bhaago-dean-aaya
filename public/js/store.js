@@ -11,8 +11,8 @@ function createLocalSeed(code = 'DEAN26', name = 'Official College Radar', colle
     collegeName,
     createdAt: now,
     alertTtlMinutes: 12,
-    campusCenter: { lat: 23.318502, lng: 77.413466, calibrated: true },
-    zones: createDefaultZones(23.318502, 77.413466),
+    campusCenter: { lat: 23.318385, lng: 77.413232, calibrated: true },
+    zones: createDefaultZones(),
     members: [],
     alerts: [],
     messages: [

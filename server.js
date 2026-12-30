@@ -31,18 +31,19 @@ const MIME_TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
-const DEFAULT_LAT = Number(process.env.CAMPUS_LAT) || 23.318502;
-const DEFAULT_LNG = Number(process.env.CAMPUS_LNG) || 77.413466;
+const DEFAULT_LAT = Number(process.env.CAMPUS_LAT) || 23.318385;
+const DEFAULT_LNG = Number(process.env.CAMPUS_LNG) || 77.413232;
 
 function defaultZones() {
   return [
-    { id: 'main-gate', emoji: '🚧', name: 'Main Gate', nameHi: 'मेन गेट', risk: 'medium', color: '#7cc6fe', lat: 23.317558, lng: 77.412335, radius: 27 },
-    { id: 'ground', emoji: '🏏', name: 'Central Ground', nameHi: 'सेंट्रल ग्राउंड', risk: 'low', color: '#7ee2a0', lat: 23.318868, lng: 77.414405, radius: 57 },
-    { id: 'canteen', emoji: '☕', name: 'Chai Canteen', nameHi: 'चाय कैंटीन', risk: 'low', color: '#ffe07d', lat: 23.318336, lng: 77.413803, radius: 25 },
-    { id: 'admin', emoji: '🏛️', name: 'Admin Block', nameHi: 'एडमिन ब्लॉक', risk: 'high', color: '#ff9e9e', lat: 23.318947, lng: 77.413423, radius: 37 },
-    { id: 'court', emoji: '🏀', name: 'Basketball Court', nameHi: 'बास्केटबॉल कोर्ट', risk: 'low', color: '#ffadcb', lat: 23.319563, lng: 77.414067, radius: 37 },
-    { id: 'hostel', emoji: '🌳', name: 'Hostel Lane', nameHi: 'हॉस्टल लेन', risk: 'low', color: '#9ae8d8', lat: 23.319676, lng: 77.415837, radius: 43 },
-    { id: 'zone-vfnuj', emoji: '🛕', name: 'Temple Area', nameHi: 'मंदिर एरिया', risk: 'low', color: '#9ae8d8', lat: 23.318159, lng: 77.413197, radius: 23 }
+    { id: 'main-gate', emoji: '🚧', name: 'Main Gate', nameHi: 'मेन गेट', risk: 'medium', color: '#7cc6fe', lat: 23.317522, lng: 77.412196, radius: 27 },
+    { id: 'ground', emoji: '🏏', name: 'Central Ground', nameHi: 'सेंट्रल ग्राउंड', risk: 'low', color: '#7ee2a0', lat: 23.318829, lng: 77.414303, radius: 57 },
+    { id: 'canteen', emoji: '☕', name: 'Chai Canteen', nameHi: 'चाय कैंटीन', risk: 'low', color: '#ffe07d', lat: 23.318344, lng: 77.413796, radius: 25 },
+    { id: 'admin', emoji: '🏛️', name: 'Main Building Gate', nameHi: 'मेन बिल्डिंग गेट', risk: 'high', color: '#ff9e9e', lat: 23.318952, lng: 77.413402, radius: 37 },
+    { id: 'court', emoji: '🏀', name: 'Basketball Court', nameHi: 'बास्केटबॉल कोर्ट', risk: 'low', color: '#ffadcb', lat: 23.319558, lng: 77.414002, radius: 37 },
+    { id: 'hostel', emoji: '🌳', name: 'Hostel Lane', nameHi: 'हॉस्टल लेन', risk: 'low', color: '#9ae8d8', lat: 23.319559, lng: 77.415603, radius: 43 },
+    { id: 'zone-vfnuj', emoji: '🛕', name: 'Temple Area', nameHi: 'मंदिर एरिया', risk: 'low', color: '#9ae8d8', lat: 23.318156, lng: 77.413208, radius: 29 },
+    { id: 'zone-vrp1a', emoji: '🎭', name: 'Auditorium', nameHi: 'ऑडिटोरियम', risk: 'low', color: '#7ee2a0', lat: 23.319587, lng: 77.413112, radius: 31 }
   ];
 }
 
