@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="/styles.css?v=9" />
+  <link rel="stylesheet" href="/styles.css?v=11" />
 </head>
 <body class="state-safe">
   <!-- Official Animated Loading Screen (hides baked-in static bar, uses real animated loader!) -->
@@ -140,6 +140,35 @@
 
           <!-- Quick Zone Selector Pills -->
           <div id="quick-zone-row" class="quick-zone-row"></div>
+
+          <!-- Inline Below-Map Scoreboard & Live Squad Chat (fills space cleanly on mobile!) -->
+          <div class="below-map-panels">
+            <div class="card compact-card">
+              <div class="panel-head">
+                <h2>🏆 Top Spies Scoreboard</h2>
+                <button id="btn-inline-all-score" class="mini-btn chip-yellow">Full Podium →</button>
+              </div>
+              <div id="inline-score-list" class="side-score-list"></div>
+            </div>
+
+            <div class="card compact-card">
+              <div class="panel-head">
+                <h2>💬 Live Squad Chat</h2>
+                <span id="inline-chat-count" class="count-pill">0</span>
+              </div>
+              <div class="quick-chat-chips">
+                <button type="button" class="qchat-btn" data-qchat="Dean kidhar hai? 👀">Dean kidhar? 👀</button>
+                <button type="button" class="qchat-btn" data-qchat="Canteen safe hai? ☕">Canteen safe? ☕</button>
+                <button type="button" class="qchat-btn" data-qchat="Main Gate clear hai ✅">Gate clear ✅</button>
+                <button type="button" class="qchat-btn" data-qchat="Idhar aa rahe hain, BHAAGO! 🚨">Bhaago! 🚨</button>
+              </div>
+              <div id="feed-list-inline" class="feed-list inline-chat-list"></div>
+              <form id="chat-form-inline" class="chat-bar">
+                <input id="chat-input-inline" type="text" placeholder="Message squad..." maxlength="180" autocomplete="off" />
+                <button type="submit" class="btn-chunky btn-sky">Send</button>
+              </form>
+            </div>
+          </div>
         </div>
 
         <!-- SCOREBOARD TAB (Requested explicitly!) -->
@@ -456,6 +485,6 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script type="module" src="/js/app.js?v=10"></script>
+  <script type="module" src="/js/app.js?v=11"></script>
 </body>
 </html>

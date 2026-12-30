@@ -381,6 +381,8 @@ function renderScoreboard() {
     podiumWrap.innerHTML = `<div class="muted small" style="grid-column:1/-1;text-align:center;padding:12px">Abhi koi real spy nahi hai — join karke pehla Dean alert bhejo aur #1 bano! 👑</div>`;
     document.getElementById('score-list').innerHTML = '';
     document.getElementById('side-score-list').innerHTML = `<div class="muted small" style="text-align:center;padding:8px">No real spies yet — be #1!</div>`;
+    const inlineEl = document.getElementById('inline-score-list');
+    if (inlineEl) inlineEl.innerHTML = `<div class="muted small" style="text-align:center;padding:8px">No real spies yet — ping Dean to be #1! 👑</div>`;
     return;
   }
 
@@ -417,6 +419,8 @@ function renderScoreboard() {
 
   document.getElementById('score-list').innerHTML = rowHtml(ranked);
   document.getElementById('side-score-list').innerHTML = rowHtml(ranked.slice(0, 4));
+  const inlineScore = document.getElementById('inline-score-list');
+  if (inlineScore) inlineScore.innerHTML = rowHtml(ranked.slice(0, 5));
 }
 
 function renderActiveAlerts() {
@@ -494,7 +498,7 @@ function renderFeed() {
     })
     .join('');
 
-  ['feed-list-mobile', 'feed-list-side'].forEach((id) => {
+  ['feed-list-mobile', 'feed-list-side', 'feed-list-inline'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     el.innerHTML = html || `<div class="muted small">Abhi koi message nahi hai — pehla message bhejo! 💬</div>`;
@@ -502,6 +506,8 @@ function renderFeed() {
       btn.addEventListener('click', () => store.reactMessage(btn.dataset.reactId, btn.dataset.emoji))
     );
   });
+  const ic = document.getElementById('inline-chat-count');
+  if (ic) ic.textContent = state.group.messages?.length || 0;
 
   // Unread badge counter on Chat dock button when user is on another tab!
   const badge = document.getElementById('chat-unread-badge');
@@ -972,6 +978,7 @@ function bindEvents() {
   document.getElementById('group-pill').addEventListener('click', () => switchTab('squad'));
   document.getElementById('hud-coin-pill').addEventListener('click', () => switchTab('score'));
   document.getElementById('btn-open-full-score').addEventListener('click', () => switchTab('score'));
+  document.getElementById('btn-inline-all-score')?.addEventListener('click', () => switchTab('score'));
   document.getElementById('btn-spot-for-points').addEventListener('click', () => openReportModal());
   document.getElementById('hud-action-strip').addEventListener('click', () => openReportModal());
   document.getElementById('btn-flag-spot').addEventListener('click', () => openReportModal());
@@ -1216,8 +1223,10 @@ function bindEvents() {
     });
   });
 
-  ['mobile', 'side'].forEach((kind) => {
-    document.getElementById(`chat-form-${kind}`).addEventListener('submit', async (e) => {
+  ['mobile', 'side', 'inline'].forEach((kind) => {
+    const form = document.getElementById(`chat-form-${kind}`);
+    if (!form) return;
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const inp = document.getElementById(`chat-input-${kind}`);
       const text = inp.value.trim();
