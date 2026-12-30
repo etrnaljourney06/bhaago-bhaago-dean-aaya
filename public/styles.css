@@ -613,19 +613,32 @@ body.state-danger .danger-vignette {
 .map-circle-btn.gps-active { background: #38bdf8; color: #fff; }
 .map-circle-btn.notif-on { background: var(--mint); }
 
-.map-zone-pill {
+.map-bottom-left {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
+  left: 12px;
+  bottom: 12px;
   z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.map-zone-pill {
   border: 2.5px solid var(--ink);
   background: var(--paper);
   border-radius: 999px;
   box-shadow: var(--shadow-sm);
   padding: 6px 13px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
+}
+.map-zone-pill.live-chip {
+  background: #eff6ff;
+}
+.map-zone-pill.live-chip.is-live {
+  background: #22c55e;
+  color: #fff;
 }
 
 /* Quick Zone Chips */

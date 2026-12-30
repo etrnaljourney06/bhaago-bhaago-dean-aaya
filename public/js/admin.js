@@ -6,6 +6,10 @@ let adminLabels = null;
 let adminMapStyle = 'satellite'; // Default to real Satellite Mode!
 let adminOverlay = null;
 let dropMode = false;
+let liveWatchId = null;
+let liveUserMarker = null;
+let liveUserAccCircle = null;
+let latestLiveCoords = null;
 
 function headers() {
   const h = { 'Content-Type': 'application/json' };
@@ -419,6 +423,109 @@ document.getElementById('btn-clear-announce').addEventListener('click', async ()
   document.getElementById('announce-input').value = '';
   await api(`/api/admin/groups/${activeGroup.code}/announce`, { method: 'POST', body: JSON.stringify({ text: '' }) });
   toast('Notice cleared');
+});
+
+document.getElementById('btn-live-track').addEventListener('click', () => {
+  const btn = document.getElementById('btn-live-track');
+  const dropHereBtn = document.getElementById('btn-drop-here');
+
+  if (liveWatchId !== null) {
+    navigator.geolocation.clearWatch(liveWatchId);
+    liveWatchId = null;
+    if (liveUserMarker && adminMap) adminMap.removeLayer(liveUserMarker);
+    if (liveUserAccCircle && adminMap) adminMap.removeLayer(liveUserAccCircle);
+    liveUserMarker = null;
+    liveUserAccCircle = null;
+    btn.classList.remove('live-on');
+    btn.textContent = '📡 Start Live Location';
+    dropHereBtn.classList.add('hidden');
+    toast('Live location tracking stopped');
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    toast('GPS not supported on this device/browser!');
+    return;
+  }
+
+  btn.classList.add('live-on');
+  btn.textContent = '🟢 Live Location ON';
+  toast('Tracking your live GPS location...');
+
+  let centeredOnce = false;
+  liveWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy || 10);
+      latestLiveCoords = { lat, lng, acc };
+      dropHereBtn.classList.remove('hidden');
+
+      document.getElementById('cfg-gps-status').textContent =
+        `🟢 Live GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m accuracy)`;
+
+      if (adminMap) {
+        if (liveUserAccCircle) adminMap.removeLayer(liveUserAccCircle);
+        if (liveUserMarker) adminMap.removeLayer(liveUserMarker);
+        liveUserAccCircle = L.circle([lat, lng], {
+          radius: Math.max(8, Math.min(80, acc)),
+          color: '#0EA5E9',
+          weight: 2,
+          fillColor: '#38BDF8',
+          fillOpacity: 0.22
+        }).addTo(adminMap);
+        liveUserMarker = L.circleMarker([lat, lng], {
+          radius: 9,
+          color: '#FFFFFF',
+          weight: 3.5,
+          fillColor: '#0284C7',
+          fillOpacity: 1
+        }).addTo(adminMap).bindTooltip('You (Live GPS)', { permanent: false });
+
+        if (!centeredOnce) {
+          centeredOnce = true;
+          adminMap.setView([lat, lng], 19, { animate: true });
+        }
+      }
+    },
+    (err) => {
+      toast('Location permission allow karo! (' + (err.message || 'denied') + ')');
+      btn.classList.remove('live-on');
+      btn.textContent = '📡 Start Live Location';
+      if (liveWatchId !== null) navigator.geolocation.clearWatch(liveWatchId);
+      liveWatchId = null;
+    },
+    { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+  );
+});
+
+document.getElementById('btn-drop-here').addEventListener('click', () => {
+  if (!latestLiveCoords) {
+    toast('Waiting for live GPS signal...');
+    return;
+  }
+  collectZonesFromDom();
+  const n = activeGroup.zones.length + 1;
+  const palette = ['#7EE2A0', '#7CC6FE', '#FFE07D', '#FF9E9E', '#C7B8FF', '#FFC08A', '#FFADCB', '#9AE8D8'];
+  activeGroup.zones.push({
+    id: `zone-${Date.now().toString(36).slice(-5)}`,
+    name: `Spot ${n}`,
+    nameHi: `ज़ोन ${n}`,
+    emoji: '📍',
+    color: palette[n % palette.length],
+    risk: 'low',
+    lat: Number(latestLiveCoords.lat.toFixed(6)),
+    lng: Number(latestLiveCoords.lng.toFixed(6)),
+    radius: 50
+  });
+  activeGroup.campusCenter = {
+    lat: latestLiveCoords.lat,
+    lng: latestLiveCoords.lng,
+    calibrated: true
+  };
+  renderZones();
+  renderAdminMapZones();
+  toast('📍 Zone added right where you are standing! Name it & hit Save!');
 });
 
 document.getElementById('btn-gps-center').addEventListener('click', () => {

@@ -153,6 +153,14 @@ function applyI18n() {
   document.getElementById('lang-btn').textContent = state.lang === 'en' ? 'HI' : 'EN';
   document.getElementById('sound-btn').textContent = state.soundOn ? '🔊' : '🔇';
   document.getElementById('btn-gps-auto').classList.toggle('gps-active', state.gpsAutoOn);
+  const liveChip = document.getElementById('btn-live-loc-chip');
+  const liveLbl = document.getElementById('live-loc-label');
+  if (liveChip && liveLbl) {
+    liveChip.classList.toggle('is-live', state.gpsAutoOn);
+    liveLbl.textContent = state.gpsAutoOn
+      ? (state.lang === 'hi' ? '🟢 लाइव लोकेशन चालू' : '🟢 Live Location: ON')
+      : (state.lang === 'hi' ? '📡 लाइव लोकेशन ऑन करो' : '📡 Live Location: OFF');
+  }
   document.getElementById('btn-map-toggle').textContent = state.mapMode === 'live' ? '📡' : '🗺️';
   const satBtn = document.getElementById('btn-sat-toggle');
   if (satBtn) satBtn.textContent = getRealMapStyle() === 'satellite' ? '🗺️' : '🛰️';
@@ -984,6 +992,10 @@ function bindEvents() {
     showToast(mode === 'satellite' ? '🛰️ Satellite View' : '🗺️ Street Map');
   });
   document.getElementById('btn-gps-auto').addEventListener('click', async () => {
+    await toggleAutoGps();
+    if (state.userGps) panToCoords(state.userGps.lat, state.userGps.lng, 18);
+  });
+  document.getElementById('btn-live-loc-chip')?.addEventListener('click', async () => {
     await toggleAutoGps();
     if (state.userGps) panToCoords(state.userGps.lat, state.userGps.lng, 18);
   });
