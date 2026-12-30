@@ -65,7 +65,7 @@ function createInitialStore() {
         name: 'Official College Radar',
         collegeName: 'My College Campus',
         createdAt: now,
-        alertTtlMinutes: 12,
+        alertTtlMinutes: 3,
         maxMembers: MAX_MEMBERS_DEFAULT,
         campusCenter: { lat: DEFAULT_LAT, lng: DEFAULT_LNG, calibrated: true },
         zones: defaultZones(DEFAULT_LAT, DEFAULT_LNG),
@@ -454,7 +454,7 @@ const server = http.createServer(async (req, res) => {
             const body = await readJsonBody(req);
             if (body.collegeName) group.collegeName = sanitizeText(body.collegeName, 60);
             if (body.name) group.name = sanitizeText(body.name, 48);
-            if (body.alertTtlMinutes) group.alertTtlMinutes = Math.max(3, Math.min(45, Number(body.alertTtlMinutes)));
+            if (body.alertTtlMinutes) group.alertTtlMinutes = Math.max(2, Math.min(12, Number(body.alertTtlMinutes)));
             if (body.maxMembers) group.maxMembers = Math.max(20, Math.min(2000, Number(body.maxMembers)));
             if (body.campusCenter && Number.isFinite(Number(body.campusCenter.lat)) && Number.isFinite(Number(body.campusCenter.lng))) {
               group.campusCenter = {
@@ -601,7 +601,7 @@ const server = http.createServer(async (req, res) => {
           name: sanitizeText(body.name || 'College Squad', 40),
           collegeName: sanitizeText(body.collegeName || 'My College Campus', 50),
           createdAt: now,
-          alertTtlMinutes: 12,
+          alertTtlMinutes: 3,
           maxMembers: MAX_MEMBERS_DEFAULT,
           campusCenter: { lat: centerLat, lng: centerLng, calibrated: Boolean(body.lat && body.lng) },
           zones: defaultZones(centerLat, centerLng),
@@ -748,7 +748,7 @@ const server = http.createServer(async (req, res) => {
           const zone = group.zones.find((z) => z.id === body.zoneId);
           if (!zone) return sendJson(res, 400, { error: 'Invalid zoneId' });
           const now = Date.now();
-          const ttlMin = Math.max(3, Math.min(45, Number(group.alertTtlMinutes) || 12));
+          const ttlMin = Math.max(2, Math.min(12, Number(group.alertTtlMinutes) || 3));
           const alert = {
             id: 'al-' + crypto.randomUUID().slice(0, 8),
             zoneId: zone.id,
@@ -830,7 +830,8 @@ const server = http.createServer(async (req, res) => {
             }
           }
           alert.confirmations = (alert.confirmations || 1) + 1;
-          alert.expiresAt = Math.max(alert.expiresAt, Date.now() + 8 * 60 * 1000);
+          const capMs = Math.max(2, Math.min(12, Number(group.alertTtlMinutes) || 3)) * 60 * 1000;
+          alert.expiresAt = Math.min(Date.now() + capMs, Math.max(alert.expiresAt, Date.now() + 2 * 60 * 1000));
           scheduleSave();
           broadcast(code, 'alert_updated', { alert, updatedMembers });
           return sendJson(res, 200, { alert, updatedMembers });

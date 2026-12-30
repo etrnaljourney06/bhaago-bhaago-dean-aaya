@@ -203,12 +203,40 @@ function renderAll() {
   applyI18n();
   renderHudAndProximity();
   renderAdminNotice();
+  renderConfirmAlertBar();
   renderMap();
   renderQuickZones();
   renderScoreboard();
   renderActiveAlerts();
   renderFeed();
   renderSquad();
+}
+
+function renderConfirmAlertBar() {
+  const bar = document.getElementById('confirm-alert-bar');
+  if (!bar) return;
+  const active = (state.group?.alerts || []).filter((a) => a.status === 'active');
+  if (!active.length) {
+    bar.classList.add('hidden');
+    return;
+  }
+  const al = active[0];
+  const z = getZone(al.zoneId);
+  const sp = getSpotter(al.spotterType);
+  const myId = state.profile?.memberId;
+  const already = Boolean(myId && (al.confirmedBy || []).includes(myId));
+
+  bar.classList.remove('hidden');
+  bar.innerHTML = `<div class="cab-info">${sp.emoji} ${esc(sp.label)} @ ${esc(zoneLabel(z, state.lang))} · <span data-expires="${al.expiresAt}">${formatCountdown(al.expiresAt)}</span> · 👍 ${al.confirmations || 1}</div>
+    <div class="cab-actions">
+      <button id="cab-confirm-btn" class="mini-btn chip-yellow" ${already ? 'disabled' : ''}>${already ? '✓ Confirmed' : '👍 Confirm (+10)'}</button>
+      <button id="cab-clear-btn" class="mini-btn chip-mint">✅ Safe</button>
+    </div>`;
+
+  if (!already) {
+    bar.querySelector('#cab-confirm-btn')?.addEventListener('click', () => handleConfirmAlert(al.id));
+  }
+  bar.querySelector('#cab-clear-btn')?.addEventListener('click', () => handleClearAlert(al.id));
 }
 
 function renderAdminNotice() {

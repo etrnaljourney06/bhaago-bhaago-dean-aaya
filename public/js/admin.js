@@ -191,7 +191,7 @@ async function refreshOverview() {
 
     document.getElementById('cfg-college').value = activeGroup.collegeName || '';
     document.getElementById('cfg-name').value = activeGroup.name || '';
-    document.getElementById('cfg-ttl').value = activeGroup.alertTtlMinutes || 12;
+    document.getElementById('cfg-ttl').value = activeGroup.alertTtlMinutes || 3;
     document.getElementById('cfg-max').value = activeGroup.maxMembers || 500;
     document.getElementById('announce-input').value = activeGroup.announcement?.text || '';
 
@@ -653,7 +653,7 @@ document.getElementById('btn-save-config').addEventListener('click', async () =>
     collectZonesFromDom();
     activeGroup.collegeName = document.getElementById('cfg-college').value.trim();
     activeGroup.name = document.getElementById('cfg-name').value.trim();
-    activeGroup.alertTtlMinutes = Number(document.getElementById('cfg-ttl').value) || 12;
+    activeGroup.alertTtlMinutes = Math.max(2, Math.min(12, Number(document.getElementById('cfg-ttl').value) || 3));
     activeGroup.maxMembers = Number(document.getElementById('cfg-max').value) || 500;
     await api(`/api/admin/groups/${activeGroup.code}/config`, {
       method: 'PUT',
