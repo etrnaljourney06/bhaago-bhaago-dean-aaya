@@ -873,6 +873,19 @@ const server = http.createServer(async (req, res) => {
           if (!zone) return sendJson(res, 400, { error: 'Invalid zoneId' });
           const now = Date.now();
           const ttlMin = Math.max(2, Math.min(12, Number(group.alertTtlMinutes) || 3));
+          const reporterId = sanitizeText(body.reporterId || '', 48);
+          if (reporterId) {
+            const existingActive = (group.alerts || []).find(
+              (a) => a.status === 'active' && a.reporterId === reporterId
+            );
+            if (existingActive) {
+              return sendJson(res, 429, {
+                error: `Ek time pe sirf 1 alert! Pehle tumhara "${existingActive.zoneName}" wala alert hatne/expire hone do.`,
+                activeZoneName: existingActive.zoneName,
+                activeAlertId: existingActive.id
+              });
+            }
+          }
           const alert = {
             id: 'al-' + crypto.randomUUID().slice(0, 8),
             zoneId: zone.id,

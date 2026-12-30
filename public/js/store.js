@@ -330,8 +330,9 @@ export class CampusStore {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error('Alert failed');
-      return await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Alert failed');
+      return data;
     }
     const db = readLocalDb();
     const group = db.groups[this.groupCode];

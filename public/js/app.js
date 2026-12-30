@@ -771,6 +771,15 @@ function distanceQuick(lat1, lng1, lat2, lng2) {
 }
 
 function openReportModal(defaultZoneId = null) {
+  const myId = state.profile?.memberId;
+  if (myId) {
+    const myActive = (state.group?.alerts || []).find((a) => a.status === 'active' && a.reporterId === myId);
+    if (myActive) {
+      const z = getZone(myActive.zoneId);
+      showToast(`⏳ Ek time pe sirf 1 alert! Tumhara ${zoneLabel(z, state.lang)} wala alert abhi active hai.`, 'amber');
+      return;
+    }
+  }
   const zones = state.group.zones || [];
   const zoneSel = document.getElementById('rep-zone-select');
   const headSel = document.getElementById('rep-heading-select');
@@ -1140,23 +1149,28 @@ function bindEvents() {
     const zoneId = document.getElementById('rep-zone-select').value;
     const headingToZoneId = document.getElementById('rep-heading-select').value || null;
     const note = document.getElementById('rep-note-input').value.trim();
-    const res = await store.reportAlert({
-      zoneId,
-      spotterType: state.selectedSpotter,
-      headingToZoneId,
-      mood: state.selectedMood,
-      note,
-      reporterId: state.profile?.memberId,
-      reporterName: state.profile?.name || 'Squad Spy',
-      reporterAvatar: state.profile?.avatar || 'chai'
-    });
-    document.getElementById('rep-note-input').value = '';
-    closeModal('report-modal');
-    if (res?.group) {
-      state.group = res.group;
-      renderAll();
+    try {
+      const res = await store.reportAlert({
+        zoneId,
+        spotterType: state.selectedSpotter,
+        headingToZoneId,
+        mood: state.selectedMood,
+        note,
+        reporterId: state.profile?.memberId,
+        reporterName: state.profile?.name || 'SecretSpy',
+        reporterAvatar: state.profile?.avatar || 'chai'
+      });
+      document.getElementById('rep-note-input').value = '';
+      closeModal('report-modal');
+      if (res?.group) {
+        state.group = res.group;
+        renderAll();
+      }
+      showToast(`🚨 Alert sent! Dusra student confirm karega tabhi +25 coins (nahi toh -15 penalty!)`, 'amber');
+    } catch (err) {
+      closeModal('report-modal');
+      showToast(`⏳ ${err.message || 'Active alert pehle clear hone do!'}`, 'amber');
     }
-    showToast(`🚨 Alert sent! Dusra student confirm karega tabhi +25 coins (nahi toh -15 penalty!)`, 'amber');
   });
 
   document.getElementById('siren-escape-btn').addEventListener('click', () => {
