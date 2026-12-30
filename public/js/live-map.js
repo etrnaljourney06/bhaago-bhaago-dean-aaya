@@ -68,29 +68,46 @@ export function getRealMapStyle() {
   return currentStyle;
 }
 
+function computeCampusBounds(group) {
+  const zones = (group?.zones || []).filter((z) => Number.isFinite(z.lat) && Number.isFinite(z.lng));
+  if (!zones.length) {
+    const c = group?.campusCenter || { lat: 23.318502, lng: 77.413466 };
+    return L.latLngBounds([c.lat - 0.0022, c.lng - 0.0026], [c.lat + 0.0022, c.lng + 0.0026]);
+  }
+  let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+  for (const z of zones) {
+    if (z.lat < minLat) minLat = z.lat;
+    if (z.lat > maxLat) maxLat = z.lat;
+    if (z.lng < minLng) minLng = z.lng;
+    if (z.lng > maxLng) maxLng = z.lng;
+  }
+  // Tight cozy padding (~100m) strictly around the college campus boundary!
+  const padLat = 0.00095;
+  const padLng = 0.00115;
+  return L.latLngBounds([minLat - padLat, minLng - padLng], [maxLat + padLat, maxLng + padLng]);
+}
+
+function lockMapToCampus(map, group) {
+  const bounds = computeCampusBounds(group);
+  map.setMaxBounds(bounds);
+  map.options.maxBoundsViscosity = 1.0;
+  map.setMinZoom(17);
+  map.setMaxZoom(20);
+  map.fitBounds(bounds, { padding: [10, 10], maxZoom: 18, animate: false });
+}
+
 export function panToCoords(lat, lng, zoom = 18) {
   if (mapInstance && Number.isFinite(lat) && Number.isFinite(lng)) {
-    mapInstance.setView([lat, lng], zoom, { animate: true });
+    mapInstance.panTo([lat, lng], { animate: true });
+    if (zoom) mapInstance.setZoom(Math.max(17, Math.min(20, zoom)), { animate: true });
   }
 }
 
-export function fitAllZones(group, userGps = null) {
+export function fitAllZones(group) {
   if (!mapInstance || !isLeafletReady() || !group) return;
-  const pts = (group.zones || [])
-    .filter((z) => Number.isFinite(z.lat) && Number.isFinite(z.lng))
-    .map((z) => [z.lat, z.lng]);
-  if (userGps && Number.isFinite(userGps.lat) && Number.isFinite(userGps.lng) && pts.length) {
-    // Include user GPS ONLY if within ~3 km of campus so zones stay crisp!
-    const ref = pts[0];
-    const dLat = Math.abs(userGps.lat - ref[0]);
-    const dLng = Math.abs(userGps.lng - ref[1]);
-    if (dLat < 0.03 && dLng < 0.03) pts.push([userGps.lat, userGps.lng]);
-  }
-  if (pts.length >= 2) {
-    mapInstance.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 18, animate: true });
-  } else if (pts.length === 1) {
-    mapInstance.setView(pts[0], 18, { animate: true });
-  }
+  const bounds = computeCampusBounds(group);
+  mapInstance.setMaxBounds(bounds);
+  mapInstance.fitBounds(bounds, { padding: [10, 10], maxZoom: 18, animate: true });
 }
 
 function approxKm(lat1, lng1, lat2, lng2) {
@@ -123,7 +140,12 @@ export function renderLiveLeafletMap(container, state) {
     host = container.querySelector('#real-leaflet-host');
     mapInstance = L.map(host, {
       center: [center.lat, center.lng],
-      zoom: center.calibrated ? 18 : 16,
+      zoom: 17,
+      minZoom: 17,
+      maxZoom: 20,
+      maxBounds: computeCampusBounds(group),
+      maxBoundsViscosity: 1.0,
+      bounceAtZoomLimits: false,
       zoomControl: false,
       attributionControl: false
     });
@@ -131,23 +153,15 @@ export function renderLiveLeafletMap(container, state) {
     zoneLayersGroup = L.layerGroup().addTo(mapInstance);
     markerLayersGroup = L.layerGroup().addTo(mapInstance);
     lastCenterKey = centerKey;
-    // Ensure tiles ALWAYS render cleanly on mobile & desktop after splash fades out!
-    [120, 400, 950].forEach((ms) => setTimeout(() => {
+    lockMapToCampus(mapInstance, group);
+    // Ensure tiles & tight campus bounds render cleanly on mobile after splash fades!
+    [120, 420, 950].forEach((ms) => setTimeout(() => {
       mapInstance?.invalidateSize();
-      if (ms === 400) fitAllZones(group, userGps);
+      if (ms === 420) lockMapToCampus(mapInstance, group);
     }, ms));
   } else if (center.calibrated && lastCenterKey !== centerKey) {
     lastCenterKey = centerKey;
-    fitAllZones(group, userGps);
-  }
-  if (userGps && !centeredOnUserOnce && Number.isFinite(userGps.lat)) {
-    centeredOnUserOnce = true;
-    const km = approxKm(userGps.lat, userGps.lng, center.lat, center.lng);
-    if (km <= 3) {
-      // Close to college: fit BOTH user live dot AND all campus zones!
-      fitAllZones(group, userGps);
-    }
-    // If far away (>3km), keep campus zones visible on screen (never vanish!)
+    lockMapToCampus(mapInstance, group);
   }
 
   zoneLayersGroup.clearLayers();
@@ -165,6 +179,16 @@ export function renderLiveLeafletMap(container, state) {
   );
   const rankMap = new Map();
   ranked.forEach((m, i) => rankMap.set(m.id, i + 1));
+
+  // Subtle campus boundary outline rectangle around the locked college area!
+  const cBounds = computeCampusBounds(group);
+  L.rectangle(cBounds, {
+    color: '#22C55E',
+    weight: 3,
+    dashArray: '8,8',
+    fill: false,
+    interactive: false
+  }).addTo(zoneLayersGroup);
 
   // Draw real GPS Zone Geofence Circles
   (group.zones || []).forEach((zone) => {
