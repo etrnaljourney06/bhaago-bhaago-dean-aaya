@@ -40,6 +40,8 @@ export function isLeafletReady() {
   return typeof window !== 'undefined' && typeof window.L !== 'undefined';
 }
 
+let centeredOnUserOnce = false;
+
 export function destroyLiveMap() {
   if (mapInstance) {
     mapInstance.remove();
@@ -50,6 +52,7 @@ export function destroyLiveMap() {
     currentTileLayer = null;
     currentLabelsLayer = null;
     lastCenterKey = '';
+    centeredOnUserOnce = false;
   }
 }
 
@@ -100,10 +103,15 @@ export function renderLiveLeafletMap(container, state) {
     zoneLayersGroup = L.layerGroup().addTo(mapInstance);
     markerLayersGroup = L.layerGroup().addTo(mapInstance);
     lastCenterKey = centerKey;
-    setTimeout(() => mapInstance?.invalidateSize(), 150);
+    // Ensure tiles ALWAYS render cleanly on mobile & desktop after splash fades out!
+    [120, 400, 950].forEach((ms) => setTimeout(() => mapInstance?.invalidateSize(), ms));
   } else if (center.calibrated && lastCenterKey !== centerKey) {
     lastCenterKey = centerKey;
     mapInstance.setView([center.lat, center.lng], 18, { animate: true });
+  }
+  if (userGps && !centeredOnUserOnce && Number.isFinite(userGps.lat)) {
+    centeredOnUserOnce = true;
+    mapInstance.setView([userGps.lat, userGps.lng], 18, { animate: true });
   }
 
   zoneLayersGroup.clearLayers();

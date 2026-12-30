@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="/styles.css?v=6" />
+  <link rel="stylesheet" href="/styles.css?v=7" />
 </head>
 <body class="state-safe">
   <!-- Official Animated Loading Screen (hides baked-in static bar, uses real animated loader!) -->
@@ -106,13 +106,16 @@
             </div>
           </div>
 
-          <!-- Always-visible Live Location + Current Zone Bar (never hidden by map!) -->
+          <!-- Always-visible Live Location + Current Zone + Feedback Bar -->
           <div class="live-loc-bar">
             <button id="btn-live-loc-chip" class="map-zone-pill live-chip">
               <span id="live-loc-label">📡 Live Location: OFF</span>
             </button>
             <button id="my-zone-chip" class="map-zone-pill">
               <span id="my-zone-label">🏏 Central Ground</span>
+            </button>
+            <button id="btn-open-feedback" class="map-zone-pill" style="background:#fef08a">
+              <span>📝 Feedback</span>
             </button>
           </div>
 
@@ -403,8 +406,48 @@
     </div>
   </div>
 
+  <!-- STUDENT FEEDBACK MODAL -->
+  <div id="feedback-modal" class="modal hidden">
+    <div class="modal-card">
+      <button class="modal-close" data-close="feedback-modal">✕</button>
+      <div class="report-head">
+        <div class="zone-big-emoji" style="background:#fef08a">📝</div>
+        <div>
+          <h2>Send Feedback</h2>
+          <p class="muted">Batao bhai app mein kya sudharna hai ya kya add karein!</p>
+        </div>
+      </div>
+      <form id="feedback-form">
+        <div class="field-group">
+          <label>Rating</label>
+          <div id="fb-stars" class="picker-row" style="grid-template-columns:repeat(5,1fr)">
+            <button type="button" class="pick-pill" data-star="1">1⭐</button>
+            <button type="button" class="pick-pill" data-star="2">2⭐</button>
+            <button type="button" class="pick-pill" data-star="3">3⭐</button>
+            <button type="button" class="pick-pill" data-star="4">4⭐</button>
+            <button type="button" class="pick-pill active" data-star="5">5⭐</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Category</label>
+          <select id="fb-category" class="input-chunky">
+            <option value="Suggestion">💡 Suggestion / Improvement</option>
+            <option value="Zone Fix">🗺️ Wrong Zone / Map Fix</option>
+            <option value="Bug / Issue">🐛 Bug / Something Broken</option>
+            <option value="New Feature">✨ New Feature Idea</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Your Message</label>
+          <textarea id="fb-text" class="input-chunky" rows="3" maxlength="380" required placeholder="e.g. Gate 2 zone add kar do, ya sound thoda aur loud karo..."></textarea>
+        </div>
+        <button type="submit" class="btn-chunky btn-mint btn-lg btn-full">📤 Send Feedback</button>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container"></div>
 
-  <script type="module" src="/js/app.js?v=6"></script>
+  <script type="module" src="/js/app.js?v=7"></script>
 </body>
 </html>

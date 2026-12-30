@@ -213,7 +213,7 @@ export const I18N = {
   }
 };
 
-export function createDefaultZones(centerLat = 28.6139, centerLng = 77.2090) {
+export function createDefaultZones(centerLat = 23.318502, centerLng = 77.413466) {
   return [
     { id: 'main-gate', name: 'Main Gate', nameHi: 'मेन गेट', emoji: '🚧', color: '#7CC6FE', risk: 'medium', dLat: -0.0011, dLng: -0.0002, radius: 55 },
     { id: 'ground', name: 'Central Ground', nameHi: 'सेंट्रल ग्राउंड', emoji: '🏏', color: '#7EE2A0', risk: 'low', dLat: -0.0002, dLng: -0.0005, radius: 75 },

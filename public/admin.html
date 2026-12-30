@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="/admin.css?v=6" />
+  <link rel="stylesheet" href="/admin.css?v=7" />
 </head>
 <body>
   <!-- LOGIN VIEW -->
@@ -136,6 +136,16 @@
         </div>
       </div>
 
+      <!-- Persistent Backup Controls (protects zones across Render restarts!) -->
+      <div class="row-actions" style="margin-bottom:10px">
+        <button id="btn-restore-backup" class="btn btn-yellow hidden">♻️ Restore Saved Backup</button>
+        <button id="btn-export-zones" class="btn btn-ghost">⬇️ Export Zones JSON</button>
+        <label class="btn btn-ghost" style="margin:0;cursor:pointer">
+          ⬆️ Import Zones JSON
+          <input id="inp-import-zones" type="file" accept=".json,application/json" style="display:none" />
+        </label>
+      </div>
+
       <form id="map-search-form" class="inline-form" style="margin-bottom:10px">
         <input id="map-search-input" type="text" placeholder="Search your college name or city (e.g. IIT Delhi, Amity Noida, etc.)" />
         <button type="submit" class="btn btn-sky">🔍 Find College</button>
@@ -145,6 +155,15 @@
       <div id="admin-map" class="admin-map"></div>
 
       <div id="zones-list" class="zones-grid" style="margin-top:12px"></div>
+    </section>
+
+    <!-- Student Feedback Inbox -->
+    <section class="card">
+      <div class="card-head">
+        <h2>📝 Student Feedback Inbox</h2>
+        <button id="btn-refresh-fb" class="btn btn-sky">↻ Refresh</button>
+      </div>
+      <div id="feedback-list" class="members-table"></div>
     </section>
 
     <!-- Quick Moderation Controls -->
@@ -161,6 +180,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script type="module" src="/js/admin.js?v=6"></script>
+  <script type="module" src="/js/admin.js?v=7"></script>
 </body>
 </html>

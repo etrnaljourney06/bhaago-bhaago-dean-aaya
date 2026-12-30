@@ -202,6 +202,8 @@ async function refreshOverview() {
 
     renderZones();
     renderMembers();
+    renderFeedbacks();
+    checkBackupBanner();
     ensureAdminMap();
   } catch (err) {
     if (err.message.includes('login')) showLogin();
@@ -274,6 +276,79 @@ function renderZones() {
       renderAdminMapZones();
     });
   });
+}
+
+const BACKUP_KEY = 'bbda_admin_zones_backup_v1';
+
+function saveLocalBackup() {
+  if (!activeGroup) return;
+  try {
+    localStorage.setItem(BACKUP_KEY, JSON.stringify({
+      collegeName: activeGroup.collegeName,
+      name: activeGroup.name,
+      alertTtlMinutes: activeGroup.alertTtlMinutes,
+      maxMembers: activeGroup.maxMembers,
+      campusCenter: activeGroup.campusCenter,
+      zones: activeGroup.zones,
+      savedAt: Date.now()
+    }));
+    checkBackupBanner();
+  } catch {}
+}
+
+function getLocalBackup() {
+  try {
+    const raw = localStorage.getItem(BACKUP_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function checkBackupBanner() {
+  const btn = document.getElementById('btn-restore-backup');
+  if (!btn) return;
+  const b = getLocalBackup();
+  if (b && Array.isArray(b.zones) && b.zones.length > 0) {
+    btn.classList.remove('hidden');
+  } else {
+    btn.classList.add('hidden');
+  }
+}
+
+async function renderFeedbacks() {
+  const wrap = document.getElementById('feedback-list');
+  if (!wrap || !activeGroup) return;
+  try {
+    const res = await api(`/api/admin/groups/${activeGroup.code}/feedback`);
+    const items = res.feedbacks || [];
+    if (!items.length) {
+      wrap.innerHTML = `<div class="muted small">Abhi koi student feedback nahi aaya hai.</div>`;
+      return;
+    }
+    wrap.innerHTML = items
+      .map(
+        (f) => `<div class="mem-row" style="flex-direction:column;align-items:stretch">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <strong>${esc(f.senderName)} · ${'⭐'.repeat(f.rating || 5)}</strong>
+            <span class="mem-meta">${esc(f.category)}</span>
+          </div>
+          <div style="font-size:0.86rem;font-weight:700;margin:4px 0">${esc(f.text)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="mem-meta">${new Date(f.timestamp).toLocaleString()}</span>
+            <button class="btn btn-ghost" style="padding:4px 8px;font-size:0.74rem" data-del-fb="${esc(f.id)}">✓ Done</button>
+          </div>
+        </div>`
+      )
+      .join('');
+    wrap.querySelectorAll('[data-del-fb]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        await api(`/api/admin/groups/${activeGroup.code}/feedback/${encodeURIComponent(b.dataset.delFb)}`, { method: 'DELETE' });
+        toast('Feedback marked done!');
+        renderFeedbacks();
+      });
+    });
+  } catch {}
 }
 
 function collectZonesFromDom() {
@@ -576,18 +651,23 @@ document.getElementById('btn-add-zone').addEventListener('click', () => {
 document.getElementById('btn-save-config').addEventListener('click', async () => {
   try {
     collectZonesFromDom();
+    activeGroup.collegeName = document.getElementById('cfg-college').value.trim();
+    activeGroup.name = document.getElementById('cfg-name').value.trim();
+    activeGroup.alertTtlMinutes = Number(document.getElementById('cfg-ttl').value) || 12;
+    activeGroup.maxMembers = Number(document.getElementById('cfg-max').value) || 500;
     await api(`/api/admin/groups/${activeGroup.code}/config`, {
       method: 'PUT',
       body: JSON.stringify({
-        collegeName: document.getElementById('cfg-college').value.trim(),
-        name: document.getElementById('cfg-name').value.trim(),
-        alertTtlMinutes: Number(document.getElementById('cfg-ttl').value) || 12,
-        maxMembers: Number(document.getElementById('cfg-max').value) || 500,
+        collegeName: activeGroup.collegeName,
+        name: activeGroup.name,
+        alertTtlMinutes: activeGroup.alertTtlMinutes,
+        maxMembers: activeGroup.maxMembers,
         campusCenter: activeGroup.campusCenter,
         zones: activeGroup.zones
       })
     });
-    toast('✅ Saved! Real map & zones updated live on ALL phones!');
+    saveLocalBackup();
+    toast('✅ Saved & backed up! Live on ALL student phones!');
     refreshOverview();
   } catch (e) {
     toast(e.message);
@@ -605,6 +685,58 @@ document.getElementById('btn-reset-scores').addEventListener('click', async () =
   await api(`/api/admin/groups/${activeGroup.code}/reset-scoreboard`, { method: 'POST' });
   toast('Scoreboard reset!');
   refreshOverview();
+});
+
+document.getElementById('btn-refresh-fb')?.addEventListener('click', renderFeedbacks);
+
+document.getElementById('btn-restore-backup')?.addEventListener('click', async () => {
+  const b = getLocalBackup();
+  if (!b) return toast('No local backup found');
+  activeGroup.collegeName = b.collegeName || activeGroup.collegeName;
+  activeGroup.name = b.name || activeGroup.name;
+  activeGroup.campusCenter = b.campusCenter || activeGroup.campusCenter;
+  activeGroup.zones = b.zones || activeGroup.zones;
+  await api(`/api/admin/groups/${activeGroup.code}/config`, {
+    method: 'PUT',
+    body: JSON.stringify(b)
+  });
+  toast('♻️ Zones restored & pushed live to all phones!');
+  refreshOverview();
+});
+
+document.getElementById('btn-export-zones')?.addEventListener('click', () => {
+  collectZonesFromDom();
+  const data = {
+    collegeName: activeGroup.collegeName,
+    name: activeGroup.name,
+    campusCenter: activeGroup.campusCenter,
+    zones: activeGroup.zones
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'college-zones-backup.json';
+  a.click();
+  toast('⬇️ Zones backup downloaded!');
+});
+
+document.getElementById('inp-import-zones')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!Array.isArray(parsed.zones) || !parsed.zones.length) throw new Error('Invalid JSON file');
+    await api(`/api/admin/groups/${activeGroup.code}/config`, {
+      method: 'PUT',
+      body: JSON.stringify(parsed)
+    });
+    saveLocalBackup();
+    toast('⬆️ Zones imported & live on all phones!');
+    refreshOverview();
+  } catch (err) {
+    toast('Import failed: ' + err.message);
+  }
+  e.target.value = '';
 });
 
 checkSession();

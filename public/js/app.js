@@ -1000,6 +1000,48 @@ function bindEvents() {
     if (state.userGps) panToCoords(state.userGps.lat, state.userGps.lng, 18);
   });
 
+  // Student Feedback Modal
+  let fbRating = 5;
+  document.getElementById('btn-open-feedback')?.addEventListener('click', () => {
+    document.getElementById('feedback-modal').classList.remove('hidden');
+  });
+  document.querySelectorAll('#fb-stars [data-star]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fbRating = Number(btn.dataset.star) || 5;
+      document.querySelectorAll('#fb-stars [data-star]').forEach((x) =>
+        x.classList.toggle('active', Number(x.dataset.star) === fbRating)
+      );
+    });
+  });
+  document.getElementById('feedback-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = document.getElementById('fb-text').value.trim();
+    const category = document.getElementById('fb-category').value;
+    if (!text) return;
+    try {
+      const code = state.group?.code || 'DEAN26';
+      const res = await fetch(`/api/groups/${encodeURIComponent(code)}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          senderId: state.profile?.memberId || '',
+          senderName: state.profile?.name || 'Student',
+          category,
+          rating: fbRating,
+          zoneId: getMyZoneId(),
+          text
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not send feedback');
+      document.getElementById('fb-text').value = '';
+      closeModal('feedback-modal');
+      showToast('🙏 Thanks bhai! Feedback Owner ko bhej diya!', 'green');
+    } catch (err) {
+      showToast(err.message || 'Feedback failed', 'amber');
+    }
+  });
+
   document.querySelectorAll('[data-close]').forEach((btn) =>
     btn.addEventListener('click', () => closeModal(btn.dataset.close))
   );
@@ -1196,7 +1238,11 @@ function hideSplash() {
   setSplashProgress(100, 'Ready! Bhaago bhaago! 🚀');
   setTimeout(() => {
     splash.classList.add('fade-out');
-    setTimeout(() => splash.remove(), 500);
+    invalidateLiveMap();
+    setTimeout(() => {
+      splash.remove();
+      invalidateLiveMap();
+    }, 500);
   }, 380);
 }
 

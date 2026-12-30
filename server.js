@@ -31,7 +31,10 @@ const MIME_TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
-function defaultZones(centerLat = 28.6139, centerLng = 77.2090) {
+const DEFAULT_LAT = Number(process.env.CAMPUS_LAT) || 23.318502;
+const DEFAULT_LNG = Number(process.env.CAMPUS_LNG) || 77.413466;
+
+function defaultZones(centerLat = DEFAULT_LAT, centerLng = DEFAULT_LNG) {
   return [
     { id: 'main-gate', name: 'Main Gate', nameHi: 'मेन गेट', emoji: '🚧', color: '#7CC6FE', risk: 'medium', dLat: -0.0011, dLng: -0.0002, radius: 55 },
     { id: 'ground', name: 'Central Ground', nameHi: 'सेंट्रल ग्राउंड', emoji: '🏏', color: '#7EE2A0', risk: 'low', dLat: -0.0002, dLng: -0.0005, radius: 75 },
@@ -68,9 +71,10 @@ function createInitialStore() {
         createdAt: now,
         alertTtlMinutes: 12,
         maxMembers: MAX_MEMBERS_DEFAULT,
-        campusCenter: { lat: 28.6139, lng: 77.2090, calibrated: false },
-        zones: defaultZones(28.6139, 77.2090),
+        campusCenter: { lat: DEFAULT_LAT, lng: DEFAULT_LNG, calibrated: true },
+        zones: defaultZones(DEFAULT_LAT, DEFAULT_LNG),
         announcement: null,
+        feedbacks: [],
         members: [],
         alerts: [],
         messages: [
@@ -98,6 +102,7 @@ function loadStore() {
         if (!parsed.primaryGroupCode) parsed.primaryGroupCode = Object.keys(parsed.groups)[0] || DEFAULT_GROUP_CODE;
         for (const g of Object.values(parsed.groups)) {
           if (!g.maxMembers) g.maxMembers = MAX_MEMBERS_DEFAULT;
+          if (!Array.isArray(g.feedbacks)) g.feedbacks = [];
           // Auto-purge any legacy fake/bot spies so only real students remain!
           g.members = (g.members || []).filter((m) => !m.isBot && !String(m.id || '').startsWith('bot-'));
           g.members.forEach(ensureMemberStats);
@@ -480,9 +485,23 @@ const server = http.createServer(async (req, res) => {
                 };
               });
             }
-            scheduleSave();
+            saveStoreNow();
             broadcast(code, 'group_update', { group, reason: 'zones_updated' });
             return sendJson(res, 200, { ok: true, group });
+          }
+
+          // GET /api/admin/groups/:code/feedback
+          if (rest === '/feedback' && req.method === 'GET') {
+            return sendJson(res, 200, { ok: true, feedbacks: group.feedbacks || [] });
+          }
+
+          // DELETE /api/admin/groups/:code/feedback/:fbId
+          const delFbMatch = rest.match(/^\/feedback\/([A-Za-z0-9_-]+)$/);
+          if (delFbMatch && req.method === 'DELETE') {
+            const fbId = delFbMatch[1];
+            group.feedbacks = (group.feedbacks || []).filter((f) => f.id !== fbId);
+            saveStoreNow();
+            return sendJson(res, 200, { ok: true, feedbacks: group.feedbacks });
           }
 
           // POST /api/admin/groups/:code/announce (live banner to all 500 phones!)
@@ -890,6 +909,30 @@ const server = http.createServer(async (req, res) => {
           scheduleSave();
           broadcast(code, 'message_delta', { message: msg, replace: true });
           return sendJson(res, 200, { message: msg });
+        }
+
+        // POST /api/groups/:code/feedback (Student feedback -> Admin Panel!)
+        if (rest === '/feedback' && req.method === 'POST') {
+          const body = await readJsonBody(req);
+          if (!allowRate(`feedback:${body.senderId || clientIp}`, 5, 60000)) {
+            return sendJson(res, 429, { error: 'Thoda ruk bhai! 1 minute baad feedback bhejna.' });
+          }
+          const text = sanitizeText(body.text, 400);
+          if (!text) return sendJson(res, 400, { error: 'Please write your feedback!' });
+          if (!Array.isArray(group.feedbacks)) group.feedbacks = [];
+          const fb = {
+            id: 'fb-' + crypto.randomUUID().slice(0, 8),
+            senderName: sanitizeText(body.senderName || 'Anonymous Student', 30),
+            category: sanitizeText(body.category || 'Suggestion', 24),
+            rating: Math.max(1, Math.min(5, Number(body.rating) || 5)),
+            text,
+            zoneId: sanitizeText(body.zoneId || '', 24),
+            timestamp: Date.now()
+          };
+          group.feedbacks.unshift(fb);
+          if (group.feedbacks.length > 200) group.feedbacks = group.feedbacks.slice(0, 200);
+          saveStoreNow();
+          return sendJson(res, 201, { ok: true, feedback: fb });
         }
 
         // Zones can ONLY be edited from protected /api/admin/* endpoint!
