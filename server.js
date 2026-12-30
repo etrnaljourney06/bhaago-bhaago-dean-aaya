@@ -330,10 +330,11 @@ function serveStatic(req, res, pathname) {
   }
   const ext = path.extname(fullPath).toLowerCase();
   const mime = MIME_TYPES[ext] || 'application/octet-stream';
+  const noCache = ext === '.html' || ext === '.js' || ext === '.css' || path.basename(fullPath) === 'sw.js';
   res.writeHead(200, {
     'Content-Type': mime,
     'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': ext === '.html' || ext === '.js' ? 'no-cache' : 'public, max-age=86400'
+    'Cache-Control': noCache ? 'no-cache, no-store, must-revalidate' : 'public, max-age=86400'
   });
   fs.createReadStream(fullPath).pipe(res);
 }

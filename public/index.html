@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
 </head>
 <body class="state-safe">
   <!-- Official Animated Loading Screen (hides baked-in static bar, uses real animated loader!) -->
@@ -106,6 +106,16 @@
             </div>
           </div>
 
+          <!-- Always-visible Live Location + Current Zone Bar (never hidden by map!) -->
+          <div class="live-loc-bar">
+            <button id="btn-live-loc-chip" class="map-zone-pill live-chip">
+              <span id="live-loc-label">📡 Live Location: OFF</span>
+            </button>
+            <button id="my-zone-chip" class="map-zone-pill">
+              <span id="my-zone-label">🏏 Central Ground</span>
+            </button>
+          </div>
+
           <div class="map-frame">
             <div id="map-container" class="map-container"></div>
 
@@ -121,16 +131,6 @@
               <button id="btn-map-toggle" class="map-circle-btn" title="Switch Real Map / Radar View">🗺️</button>
               <button id="lang-btn" class="map-circle-btn font-tiny" title="Switch Hinglish / हिंदी">HI</button>
               <button id="sound-btn" class="map-circle-btn" title="Toggle Sound">🔊</button>
-            </div>
-
-            <!-- Bottom-Left Current Zone & Live GPS Toggle Pills -->
-            <div class="map-bottom-left">
-              <button id="my-zone-chip" class="map-zone-pill">
-                <span id="my-zone-label">🏏 Central Ground</span>
-              </button>
-              <button id="btn-live-loc-chip" class="map-zone-pill live-chip">
-                <span id="live-loc-label">📡 Live Location: OFF</span>
-              </button>
             </div>
           </div>
 
@@ -405,6 +405,6 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/app.js?v=6"></script>
 </body>
 </html>

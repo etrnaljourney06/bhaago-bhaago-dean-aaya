@@ -582,14 +582,14 @@ body.state-danger .danger-vignette {
 
 .map-fab-stack {
   position: absolute;
-  right: 14px;
+  right: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 6;
+  z-index: 1000;
 }
-.map-fab-stack.top-right { top: 14px; }
-.map-fab-stack.bottom-right { bottom: 14px; }
+.map-fab-stack.top-right { top: 12px; }
+.map-fab-stack.bottom-right { bottom: 12px; }
 
 .map-circle-btn {
   width: 42px;
@@ -613,32 +613,36 @@ body.state-danger .danger-vignette {
 .map-circle-btn.gps-active { background: #38bdf8; color: #fff; }
 .map-circle-btn.notif-on { background: var(--mint); }
 
-.map-bottom-left {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 6;
+.live-loc-bar {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 auto 10px;
 }
 .map-zone-pill {
-  border: 2.5px solid var(--ink);
+  border: 2.8px solid var(--ink);
   background: var(--paper);
   border-radius: 999px;
   box-shadow: var(--shadow-sm);
-  padding: 6px 13px;
-  font-size: 0.8rem;
+  padding: 7px 14px;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
+.map-zone-pill:active { transform: translateY(2px); box-shadow: none; }
 .map-zone-pill.live-chip {
   background: #eff6ff;
 }
 .map-zone-pill.live-chip.is-live {
   background: #22c55e;
   color: #fff;
+  animation: pulse-bar 1.2s ease-in-out infinite alternate;
 }
 
 /* Quick Zone Chips */
