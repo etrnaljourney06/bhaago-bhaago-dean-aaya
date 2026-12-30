@@ -210,6 +210,54 @@ function renderAll() {
   renderActiveAlerts();
   renderFeed();
   renderSquad();
+  renderProfileTab();
+}
+
+let profAvatarSelected = 'chai';
+function renderProfileTab() {
+  const avBig = document.getElementById('prof-avatar-big');
+  if (!avBig) return;
+  const me = getMe();
+  const alias = state.profile?.name || me?.name || 'SecretSpy';
+  const avatar = state.profile?.avatar || me?.avatar || 'chai';
+  const coins = me?.points || 0;
+  const alerts = me?.alertsSent || 0;
+  const ranked = getRankedMembers();
+  const myRank = ranked.findIndex((m) => m.id === state.profile?.memberId);
+
+  avBig.innerHTML = renderAvatarSvg(avatar, 72);
+  document.getElementById('prof-alias-title').textContent = alias;
+  document.getElementById('prof-private-id').textContent = state.profile?.username
+    ? `🔒 Private Login ID: @${state.profile.username} (hidden from everyone!)`
+    : `🔒 Set your Private Login ID + PIN via Logout / Login`;
+  const coinsPill = document.getElementById('prof-coins-pill');
+  coinsPill.textContent = `🪙 ${coins}`;
+  coinsPill.style.background = coins < 0 ? '#ff4d6d' : '#ffd94a';
+  coinsPill.style.color = coins < 0 ? '#fff' : '#162044';
+  document.getElementById('prof-alerts-pill').textContent = `🚨 ${alerts} verified`;
+  document.getElementById('prof-rank-pill').textContent = myRank >= 0 ? `Rank #${myRank + 1}` : 'Rank #—';
+
+  const inp = document.getElementById('prof-rename-input');
+  if (inp && document.activeElement !== inp) inp.value = alias;
+
+  profAvatarSelected = profAvatarSelected || avatar;
+  const grid = document.getElementById('prof-avatar-grid');
+  if (grid && !grid.dataset.ready) {
+    profAvatarSelected = avatar;
+    grid.dataset.ready = '1';
+    grid.innerHTML = AVATARS.map(
+      (a) => `<button type="button" class="av-choice ${profAvatarSelected === a.id ? 'active' : ''}" data-pav="${a.id}">
+        ${renderAvatarSvg(a.id, 44)}
+        <span>${state.lang === 'hi' ? a.nameHi : a.name}</span>
+      </button>`
+    ).join('');
+    grid.querySelectorAll('.av-choice').forEach((b) =>
+      b.addEventListener('click', () => {
+        profAvatarSelected = b.dataset.pav;
+        grid.querySelectorAll('.av-choice').forEach((x) => x.classList.toggle('active', x.dataset.pav === profAvatarSelected));
+      })
+    );
+  }
 }
 
 function randomSpyAlias() {
@@ -1017,6 +1065,7 @@ function switchTab(tab) {
   }
   if (tab === 'score') renderScoreboard();
   if (tab === 'squad') renderSquad();
+  if (tab === 'profile') renderProfileTab();
 }
 
 function bindEvents() {
@@ -1180,6 +1229,49 @@ function bindEvents() {
   document.getElementById('siren-clear-btn').addEventListener('click', () => {
     if (state.activeSirenAlert) handleClearAlert(state.activeSirenAlert.id);
     else closeZoneSirenOverlay();
+  });
+
+  document.getElementById('prof-random-btn')?.addEventListener('click', () => {
+    const inp = document.getElementById('prof-rename-input');
+    if (inp) inp.value = randomSpyAlias();
+  });
+
+  document.getElementById('prof-rename-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const newName = document.getElementById('prof-rename-input').value.trim();
+    if (!newName || !state.profile) {
+      openJoinModal(state.group?.code);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/groups/${encodeURIComponent(state.group.code)}/member/${encodeURIComponent(state.profile.memberId)}/profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName, avatar: profAvatarSelected || state.profile.avatar })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not update profile');
+      state.profile.name = newName;
+      state.profile.avatar = profAvatarSelected || state.profile.avatar;
+      saveJson(PROFILE_KEY, state.profile);
+      const me = getMe();
+      if (me) {
+        me.name = state.profile.name;
+        me.avatar = state.profile.avatar;
+      }
+      renderAll();
+      showToast(`🎭 Secret name updated to "${newName}"!`, 'green');
+    } catch (err) {
+      showToast(err.message, 'amber');
+    }
+  });
+
+  document.getElementById('btn-prof-logout')?.addEventListener('click', () => {
+    localStorage.removeItem(PROFILE_KEY);
+    state.profile = null;
+    const grid = document.getElementById('prof-avatar-grid');
+    if (grid) delete grid.dataset.ready;
+    openJoinModal(state.group?.code);
   });
 
   document.getElementById('btn-random-alias')?.addEventListener('click', () => {

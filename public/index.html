@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="/styles.css?v=12" />
+  <link rel="stylesheet" href="/styles.css?v=15" />
 </head>
 <body class="state-safe">
   <!-- Official Animated Loading Screen (hides baked-in static bar, uses real animated loader!) -->
@@ -249,6 +249,52 @@
             </div>
             <div id="members-list" class="members-grid"></div>
           </div>
+          <div class="invite-link-box" style="display:none"><input id="hidden-anchor" /></div>
+        </div>
+
+        <!-- INDIVIDUAL STUDENT PROFILE TAB (Personal Login, Stats, Rename Secret Name!) -->
+        <div id="view-profile" class="tab-view">
+          <div class="card profile-hero-card">
+            <div class="profile-top">
+              <div id="prof-avatar-big" class="prof-avatar-big"></div>
+              <div class="prof-meta">
+                <h2 id="prof-alias-title">SecretSpy</h2>
+                <p id="prof-private-id" class="muted small">🔒 Private ID: — (hidden from all students)</p>
+                <div class="prof-stat-row">
+                  <span id="prof-coins-pill" class="count-pill" style="background:#ffd94a;color:#162044">🪙 0</span>
+                  <span id="prof-alerts-pill" class="count-pill danger">🚨 0 verified</span>
+                  <span id="prof-rank-pill" class="count-pill">Rank #—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <h2>🎭 Change Secret Name & Avatar</h2>
+              <button type="button" id="prof-random-btn" class="mini-btn chip-yellow">🎲 Random</button>
+            </div>
+            <p class="muted small" style="margin-bottom:10px">Asli pehchaan chupi rahegi — jitni baar chaho naam & sticker badlo! Coins aur rank same rahenge.</p>
+            <form id="prof-rename-form">
+              <label class="field" style="margin-bottom:10px">
+                <span>Public Secret Alias</span>
+                <input id="prof-rename-input" type="text" class="input-chunky" maxlength="22" minlength="2" required placeholder="e.g. GhostChai44" />
+              </label>
+              <div class="field-group">
+                <label>Pick Your 2D Sticker</label>
+                <div id="prof-avatar-grid" class="avatar-grid"></div>
+              </div>
+              <button type="submit" class="btn-chunky btn-mint btn-lg btn-full">💾 Save New Identity</button>
+            </form>
+          </div>
+
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <strong>🔐 Account / Login</strong>
+              <p class="muted small">Switch account or login on another phone with your Secret ID + PIN.</p>
+            </div>
+            <button id="btn-prof-logout" class="btn-chunky btn-danger">🚪 Logout / Switch</button>
+          </div>
         </div>
       </section>
 
@@ -301,6 +347,10 @@
       <button class="dock-btn" data-tab="squad">
         <span class="dock-circle dock-purple">🫂</span>
         <span id="nav-squad" class="dock-label">Squad</span>
+      </button>
+      <button class="dock-btn" data-tab="profile">
+        <span class="dock-circle dock-green">👤</span>
+        <span id="nav-profile" class="dock-label">Profile</span>
       </button>
     </nav>
   </div>
@@ -526,6 +576,6 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script type="module" src="/js/app.js?v=14"></script>
+  <script type="module" src="/js/app.js?v=15"></script>
 </body>
 </html>

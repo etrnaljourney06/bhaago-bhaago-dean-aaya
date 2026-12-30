@@ -1167,6 +1167,30 @@ body.state-danger .danger-vignette {
 .radar-sweep-arm { animation: sweep-spin 6s linear infinite; }
 @keyframes sweep-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+.profile-hero-card {
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
+}
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.prof-avatar-big {
+  flex-shrink: 0;
+  width: 74px;
+  height: 74px;
+  display: grid;
+  place-items: center;
+}
+.prof-meta { flex: 1; min-width: 0; }
+.prof-meta h2 { margin: 0; font-size: 1.35rem; }
+.prof-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .quick-chat-chips {
   display: flex;
   gap: 6px;
