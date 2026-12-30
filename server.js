@@ -230,6 +230,25 @@ function broadcast(code, eventName, payload) {
   }
 }
 
+function hashPin(pin) {
+  return crypto.createHash('sha256').update(`bbda:${String(pin || '').trim()}`).digest('hex');
+}
+
+function publicMember(m) {
+  if (!m) return m;
+  // NEVER expose login username or pinHash to other students!
+  const { pinHash, username, ...safe } = m;
+  return safe;
+}
+
+function publicGroup(g) {
+  if (!g) return g;
+  return {
+    ...g,
+    members: (g.members || []).map(publicMember)
+  };
+}
+
 function pruneExpiredAlerts(group) {
   const now = Date.now();
   let changed = false;
@@ -237,6 +256,23 @@ function pruneExpiredAlerts(group) {
     if (alert.status === 'active' && alert.expiresAt <= now) {
       alert.status = 'expired';
       alert.clearedAt = now;
+      // If NOBODY else confirmed this alert before expiry -> penalty (-15 coins, can go negative!)
+      if (!alert.verified && !alert.penaltyApplied && alert.reporterId) {
+        alert.penaltyApplied = true;
+        const rep = group.members.find((m) => m.id === alert.reporterId);
+        if (rep) {
+          ensureMemberStats(rep);
+          rep.points -= 15;
+          group.messages.push({
+            id: 'msg-' + crypto.randomUUID().slice(0, 8),
+            type: 'system',
+            senderName: 'Bhaago Bhaago Dean Aaya',
+            avatar: 'dean',
+            text: `⚠️ Unverified alert expired (${alert.zoneName}) — ${rep.name} got -15 coins!`,
+            timestamp: now
+          });
+        }
+      }
       changed = true;
     }
   }
@@ -635,7 +671,7 @@ const server = http.createServer(async (req, res) => {
         (group.members || []).forEach(ensureMemberStats);
 
         if (rest === '' && req.method === 'GET') {
-          return sendJson(res, 200, { group, serverTime: Date.now() });
+          return sendJson(res, 200, { group: publicGroup(group), serverTime: Date.now() });
         }
 
         // Efficient SSE stream for 500+ concurrent phones
@@ -646,7 +682,7 @@ const server = http.createServer(async (req, res) => {
             Connection: 'keep-alive',
             'X-Accel-Buffering': 'no'
           });
-          res.write(`event: snapshot\ndata: ${JSON.stringify({ group, serverTime: Date.now() })}\n\n`);
+          res.write(`event: snapshot\ndata: ${JSON.stringify({ group: publicGroup(group), serverTime: Date.now() })}\n\n`);
           if (!sseClients.has(code)) sseClients.set(code, new Set());
           const set = sseClients.get(code);
           set.add(res);
@@ -663,6 +699,94 @@ const server = http.createServer(async (req, res) => {
             set.delete(res);
           });
           return;
+        }
+
+        // POST /api/groups/:code/auth (Personal Student Login / Register with private username + 4-digit PIN!)
+        if (rest === '/auth' && req.method === 'POST') {
+          if (!allowRate(`auth:${clientIp}`, 20, 60000)) {
+            return sendJson(res, 429, { error: 'Too many attempts. Wait 1 minute.' });
+          }
+          const body = await readJsonBody(req);
+          const rawUser = String(body.username || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
+          const pin = String(body.pin || '').replace(/[^0-9]/g, '').slice(0, 8);
+          const alias = sanitizeText(body.name || '', 24) || 'SecretSpy';
+          const avatar = sanitizeText(body.avatar || 'chai', 20);
+          const validZone = group.zones.some((z) => z.id === body.zoneId)
+            ? body.zoneId
+            : group.zones[0].id;
+
+          if (rawUser.length < 3) return sendJson(res, 400, { error: 'Username min 3 characters (letters/numbers).' });
+          if (pin.length < 4) return sendJson(res, 400, { error: 'PIN min 4 digits required.' });
+
+          const pinHash = hashPin(pin);
+          const now = Date.now();
+          let existing = group.members.find((m) => m.username === rawUser);
+
+          if (existing) {
+            if (existing.pinHash && existing.pinHash !== pinHash) {
+              return sendJson(res, 401, { error: 'Wrong PIN for this username!' });
+            }
+            existing.pinHash = pinHash;
+            existing.lastSeen = now;
+            existing.online = true;
+            if (body.zoneId && group.zones.some((z) => z.id === body.zoneId)) existing.zoneId = body.zoneId;
+            ensureMemberStats(existing);
+            saveStoreNow();
+            broadcast(code, 'member_delta', { member: publicMember(existing) });
+            return sendJson(res, 200, { member: publicMember(existing), group: publicGroup(group), isNew: false });
+          }
+
+          if (group.members.length >= (group.maxMembers || MAX_MEMBERS_DEFAULT)) {
+            return sendJson(res, 403, { error: `Group full! Max ${group.maxMembers || MAX_MEMBERS_DEFAULT} students.` });
+          }
+
+          const created = ensureMemberStats({
+            id: 'm-' + crypto.randomUUID().slice(0, 8),
+            username: rawUser,
+            pinHash,
+            name: alias,
+            avatar,
+            zoneId: validZone,
+            lastSeen: now,
+            online: true,
+            isBot: false,
+            alertsSent: 0,
+            confirmsGiven: 0,
+            clearsGiven: 0,
+            points: 0
+          });
+          group.members.push(created);
+          const joinMsg = {
+            id: 'msg-' + crypto.randomUUID().slice(0, 8),
+            type: 'system',
+            senderName: 'Bhaago Bhaago Dean Aaya',
+            avatar,
+            zoneId: validZone,
+            text: `${created.name} joined the campus radar! 👀`,
+            timestamp: now
+          };
+          group.messages.push(joinMsg);
+          saveStoreNow();
+          broadcast(code, 'member_delta', { member: publicMember(created), isNew: true });
+          broadcast(code, 'message_delta', { message: joinMsg });
+          return sendJson(res, 201, { member: publicMember(created), group: publicGroup(group), isNew: true });
+        }
+
+        // POST /api/groups/:code/member/:memberId/profile (Rename secret alias / change avatar anytime!)
+        const mProfMatch = rest.match(/^\/member\/([A-Za-z0-9_-]+)\/profile$/);
+        if (mProfMatch && req.method === 'POST') {
+          const memberId = mProfMatch[1];
+          const body = await readJsonBody(req);
+          const member = group.members.find((m) => m.id === memberId);
+          if (!member) return sendJson(res, 404, { error: 'Member not found' });
+          const newAlias = sanitizeText(body.name || member.name, 24);
+          if (newAlias.length < 2) return sendJson(res, 400, { error: 'Alias min 2 chars' });
+          member.name = newAlias;
+          if (body.avatar) member.avatar = sanitizeText(body.avatar, 20);
+          member.lastSeen = Date.now();
+          saveStoreNow();
+          broadcast(code, 'member_delta', { member: publicMember(member) });
+          return sendJson(res, 200, { member: publicMember(member) });
         }
 
         if (rest === '/join' && req.method === 'POST') {
@@ -715,8 +839,8 @@ const server = http.createServer(async (req, res) => {
           }
           scheduleSave();
           // Efficient delta broadcast for 500+ users!
-          broadcast(code, 'member_delta', { member: existing, isNew });
-          return sendJson(res, 200, { member: existing, group });
+          broadcast(code, 'member_delta', { member: publicMember(existing), isNew });
+          return sendJson(res, 200, { member: publicMember(existing), group: publicGroup(group) });
         }
 
         const mZoneMatch = rest.match(/^\/member\/([A-Za-z0-9_-]+)\/zone$/);
@@ -759,20 +883,21 @@ const server = http.createServer(async (req, res) => {
             note: sanitizeText(body.note || '', 120),
             mood: sanitizeText(body.mood || 'angry', 20),
             reporterId: sanitizeText(body.reporterId || '', 48),
-            reporterName: sanitizeText(body.reporterName || 'Squad Spy', 24),
+            reporterName: sanitizeText(body.reporterName || 'SecretSpy', 24),
             reporterAvatar: sanitizeText(body.reporterAvatar || 'chai', 20),
             status: 'active',
+            verified: false,
+            penaltyApplied: false,
             createdAt: now,
             expiresAt: now + ttlMin * 60 * 1000,
             confirmations: 1,
             confirmedBy: body.reporterId ? [body.reporterId] : []
           };
 
+          // ZERO instant coins on report! Coins ONLY given when another student confirms!
           const reporter = group.members.find((m) => m.id === alert.reporterId);
           if (reporter) {
             ensureMemberStats(reporter);
-            reporter.alertsSent += 1;
-            reporter.points += 25;
             reporter.lastSeen = now;
           }
 
@@ -795,14 +920,14 @@ const server = http.createServer(async (req, res) => {
             avatar: alert.reporterAvatar,
             zoneId: alert.zoneId,
             spotterType: alert.spotterType,
-            text: `🚨 ${spotterLabel} SPOTTED at ${zone.name}! (+25 coins)${headingZone ? ` → Heading ${headingZone.name}` : ''}${alert.note ? ` — "${alert.note}"` : ''}`,
+            text: `🚨 ${spotterLabel} SPOTTED at ${zone.name}! Confirm karo (unverified = -15 coins!)${headingZone ? ` → Heading ${headingZone.name}` : ''}${alert.note ? ` — "${alert.note}"` : ''}`,
             timestamp: now
           };
           group.messages.push(msg);
 
-          scheduleSave();
-          broadcast(code, 'alert_created', { alert, reporter: reporter || null, message: msg });
-          return sendJson(res, 201, { alert, reporter: reporter || null, message: msg });
+          saveStoreNow();
+          broadcast(code, 'alert_created', { alert, reporter: publicMember(reporter) || null, message: msg });
+          return sendJson(res, 201, { alert, reporter: publicMember(reporter) || null, message: msg });
         }
 
         const confirmMatch = rest.match(/^\/alerts\/([A-Za-z0-9_-]+)\/confirm$/);
@@ -812,6 +937,9 @@ const server = http.createServer(async (req, res) => {
           const alert = group.alerts.find((a) => a.id === alertId);
           if (!alert) return sendJson(res, 404, { error: 'Alert not found' });
           const memberId = sanitizeText(body.memberId || '', 48);
+          if (memberId && memberId === alert.reporterId) {
+            return sendJson(res, 400, { error: 'Apna alert khud confirm nahi kar sakte — koi aur student confirm karega!' });
+          }
           let updatedMembers = [];
           if (memberId && !alert.confirmedBy.includes(memberId)) {
             alert.confirmedBy.push(memberId);
@@ -820,21 +948,37 @@ const server = http.createServer(async (req, res) => {
               ensureMemberStats(confirmer);
               confirmer.confirmsGiven += 1;
               confirmer.points += 10;
-              updatedMembers.push(confirmer);
+              updatedMembers.push(publicMember(confirmer));
             }
             const orig = group.members.find((m) => m.id === alert.reporterId);
             if (orig && orig.id !== memberId) {
               ensureMemberStats(orig);
-              orig.points += 5;
-              updatedMembers.push(orig);
+              if (!alert.verified) {
+                // FIRST real confirmation unlocks +25 coins & verified alert count for reporter!
+                alert.verified = true;
+                orig.alertsSent += 1;
+                orig.points += 25;
+                group.messages.push({
+                  id: 'msg-' + crypto.randomUUID().slice(0, 8),
+                  type: 'safe',
+                  senderName: 'Bhaago Bhaago Dean Aaya',
+                  avatar: 'dean',
+                  zoneId: alert.zoneId,
+                  text: `✅ VERIFIED! ${alert.zoneName} alert confirmed — ${orig.name} got +25 coins!`,
+                  timestamp: Date.now()
+                });
+              } else {
+                orig.points += 5;
+              }
+              updatedMembers.push(publicMember(orig));
             }
           }
           alert.confirmations = (alert.confirmations || 1) + 1;
           const capMs = Math.max(2, Math.min(12, Number(group.alertTtlMinutes) || 3)) * 60 * 1000;
           alert.expiresAt = Math.min(Date.now() + capMs, Math.max(alert.expiresAt, Date.now() + 2 * 60 * 1000));
-          scheduleSave();
-          broadcast(code, 'alert_updated', { alert, updatedMembers });
-          return sendJson(res, 200, { alert, updatedMembers });
+          saveStoreNow();
+          broadcast(code, 'alert_updated', { alert, updatedMembers, group: publicGroup(group) });
+          return sendJson(res, 200, { alert, updatedMembers, verified: Boolean(alert.verified) });
         }
 
         const clearMatch = rest.match(/^\/alerts\/([A-Za-z0-9_-]+)\/clear$/);
@@ -847,7 +991,7 @@ const server = http.createServer(async (req, res) => {
           alert.clearedAt = Date.now();
           alert.clearedBy = sanitizeText(body.memberName || 'Squad', 24);
           let cleaner = null;
-          if (body.memberId) {
+          if (body.memberId && alert.verified) {
             cleaner = group.members.find((m) => m.id === body.memberId) || null;
             if (cleaner) {
               ensureMemberStats(cleaner);

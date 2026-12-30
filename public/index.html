@@ -236,6 +236,7 @@
             <div class="invite-actions">
               <button id="btn-whatsapp" class="btn-chunky btn-mint">💬 WhatsApp Share</button>
               <button id="btn-native-share" class="btn-chunky btn-sky">📤 Share</button>
+              <button id="btn-open-rename" class="btn-chunky btn-yellow">🎭 Change Secret Name</button>
               <a href="/admin" class="btn-chunky btn-lavender" style="text-decoration:none">🔐 Owner Admin</a>
             </div>
             <p id="lan-tip" class="lan-tip hidden"></p>
@@ -379,23 +380,36 @@
           <input id="rep-note-input" type="text" class="input-chunky" maxlength="110" placeholder="e.g. Moving fast towards canteen!" />
           <div id="quick-notes-row" class="quick-notes-row"></div>
         </div>
-        <button type="submit" id="btn-submit-alert" class="btn-chunky btn-danger btn-lg btn-full">🚨 SEND ALERT (+25 🪙)</button>
+        <button type="submit" id="btn-submit-alert" class="btn-chunky btn-danger btn-lg btn-full">🚨 SEND ALERT (Confirm pe +25 🪙)</button>
       </form>
     </div>
   </div>
 
-  <!-- ONBOARDING / JOIN GROUP MODAL -->
+  <!-- PERSONAL STUDENT LOGIN / ANONYMOUS SPY MODAL -->
   <div id="join-modal" class="modal hidden">
     <div class="modal-card join-card">
       <div class="join-hero">
         <img src="/assets/logo.jpg" alt="Bhaago Bhaago Dean Aaya" class="join-logo-banner" />
-        <h2 id="join-title">Bhaago Bhaago Dean Aaya!</h2>
-        <p id="join-sub" class="muted">Apna cute avatar chuno & campus radar join karo.</p>
+        <h2 id="join-title">Student Login</h2>
+        <p id="join-sub" class="muted">Asli naam private rehta hai! Login ID + PIN sirf tumhara account save karne ke liye hai.</p>
       </div>
       <form id="join-form">
-        <label class="field">
-          <span id="lbl-your-name">Your Nickname</span>
-          <input id="join-name" type="text" class="input-chunky" placeholder="e.g. Chintu / Priya / Bunty" maxlength="22" required />
+        <div class="join-row-2">
+          <label class="field">
+            <span>Secret Login ID (Private)</span>
+            <input id="join-username" type="text" class="input-chunky" placeholder="e.g. mohit06" minlength="3" maxlength="20" required autocomplete="username" />
+          </label>
+          <label class="field">
+            <span>4-Digit PIN</span>
+            <input id="join-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" class="input-chunky" placeholder="1234" minlength="4" maxlength="8" required autocomplete="current-password" />
+          </label>
+        </div>
+        <label class="field" style="margin-bottom:10px">
+          <span style="display:flex;justify-content:space-between;align-items:center">
+            <span id="lbl-your-name">Public Alias (Kabhi bhi badlo!)</span>
+            <button type="button" id="btn-random-alias" class="qnote">🎲 Random</button>
+          </span>
+          <input id="join-name" type="text" class="input-chunky" placeholder="e.g. ShadowChai / NinjaSamosa" maxlength="22" required />
         </label>
         <div class="field-group">
           <label id="lbl-pick-avatar">Pick Your 2D Sticker</label>
@@ -408,10 +422,34 @@
           </label>
           <label class="field">
             <span id="lbl-group-code">Group Code</span>
-            <input id="join-code" type="text" class="input-chunky" value="NAMUNE26" maxlength="12" style="text-transform:uppercase" />
+            <input id="join-code" type="text" class="input-chunky" value="DEAN26" maxlength="12" style="text-transform:uppercase" />
           </label>
         </div>
-        <button type="submit" id="btn-join-submit" class="btn-chunky btn-mint btn-lg btn-full">🚀 Enter Campus!</button>
+        <p id="join-error" class="muted" style="color:#d90429;font-weight:800;margin-bottom:8px"></p>
+        <button type="submit" id="btn-join-submit" class="btn-chunky btn-mint btn-lg btn-full">🚀 Login & Enter Campus!</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- RENAME SECRET ALIAS MODAL (hide identity anytime!) -->
+  <div id="rename-modal" class="modal hidden">
+    <div class="modal-card">
+      <button class="modal-close" data-close="rename-modal">✕</button>
+      <h2>🎭 Change Secret Identity</h2>
+      <p class="muted" style="margin-bottom:12px">Coins & rank same rahenge — bas naya naam dikhega taaki asli pehchaan chupi rahe!</p>
+      <form id="rename-form">
+        <label class="field" style="margin-bottom:10px">
+          <span style="display:flex;justify-content:space-between;align-items:center">
+            <span>New Secret Alias</span>
+            <button type="button" id="btn-random-rename" class="qnote">🎲 Random</button>
+          </span>
+          <input id="rename-input" type="text" class="input-chunky" maxlength="22" minlength="2" required />
+        </label>
+        <div class="field-group">
+          <label>New Avatar (optional)</label>
+          <div id="rename-avatar-picker" class="avatar-grid"></div>
+        </div>
+        <button type="submit" class="btn-chunky btn-mint btn-lg btn-full">💾 Update Identity</button>
       </form>
     </div>
   </div>
@@ -488,6 +526,6 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script type="module" src="/js/app.js?v=12"></script>
+  <script type="module" src="/js/app.js?v=13"></script>
 </body>
 </html>

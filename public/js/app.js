@@ -212,6 +212,12 @@ function renderAll() {
   renderSquad();
 }
 
+function randomSpyAlias() {
+  const a = ['Shadow', 'Ninja', 'Ghost', 'Stealth', 'Turbo', 'Agent', 'Silent', 'Chill'];
+  const b = ['Chai', 'Samosa', 'Bencher', 'Maggi', 'Scooty', 'Hawk', 'Panda', 'Fox'];
+  return `${a[Math.floor(Math.random() * a.length)]}${b[Math.floor(Math.random() * b.length)]}${Math.floor(10 + Math.random() * 89)}`;
+}
+
 function renderConfirmAlertBar() {
   const bar = document.getElementById('confirm-alert-bar');
   if (!bar) return;
@@ -224,16 +230,22 @@ function renderConfirmAlertBar() {
   const z = getZone(al.zoneId);
   const sp = getSpotter(al.spotterType);
   const myId = state.profile?.memberId;
+  const isReporter = Boolean(myId && al.reporterId === myId);
   const already = Boolean(myId && (al.confirmedBy || []).includes(myId));
+  const label = isReporter
+    ? (al.verified ? '✅ Verified (+25!)' : '⏳ Waiting confirm')
+    : already
+      ? '✓ Confirmed'
+      : '👍 Confirm (+10)';
 
   bar.classList.remove('hidden');
-  bar.innerHTML = `<div class="cab-info">${sp.emoji} ${esc(sp.label)} @ ${esc(zoneLabel(z, state.lang))} · <span data-expires="${al.expiresAt}">${formatCountdown(al.expiresAt)}</span> · 👍 ${al.confirmations || 1}</div>
+  bar.innerHTML = `<div class="cab-info">${sp.emoji} ${esc(sp.label)} @ ${esc(zoneLabel(z, state.lang))} · <span data-expires="${al.expiresAt}">${formatCountdown(al.expiresAt)}</span> · ${al.verified ? '✅ Verified' : '⏳ Pending'}</div>
     <div class="cab-actions">
-      <button id="cab-confirm-btn" class="mini-btn chip-yellow" ${already ? 'disabled' : ''}>${already ? '✓ Confirmed' : '👍 Confirm (+10)'}</button>
+      <button id="cab-confirm-btn" class="mini-btn chip-yellow" ${(already || isReporter) ? 'disabled' : ''}>${label}</button>
       <button id="cab-clear-btn" class="mini-btn chip-mint">✅ Safe</button>
     </div>`;
 
-  if (!already) {
+  if (!already && !isReporter) {
     bar.querySelector('#cab-confirm-btn')?.addEventListener('click', () => handleConfirmAlert(al.id));
   }
   bar.querySelector('#cab-clear-btn')?.addEventListener('click', () => handleClearAlert(al.id));
@@ -1144,7 +1156,7 @@ function bindEvents() {
       state.group = res.group;
       renderAll();
     }
-    showToast(`🚨 Alert sent! +25 coins & +1 alert on Scoreboard! 🪙`, 'red');
+    showToast(`🚨 Alert sent! Dusra student confirm karega tabhi +25 coins (nahi toh -15 penalty!)`, 'amber');
   });
 
   document.getElementById('siren-escape-btn').addEventListener('click', () => {
@@ -1156,25 +1168,109 @@ function bindEvents() {
     else closeZoneSirenOverlay();
   });
 
+  document.getElementById('btn-random-alias')?.addEventListener('click', () => {
+    document.getElementById('join-name').value = randomSpyAlias();
+  });
+  document.getElementById('btn-random-rename')?.addEventListener('click', () => {
+    document.getElementById('rename-input').value = randomSpyAlias();
+  });
+
+  // Open Rename Secret Identity Modal
+  let renameAvatar = state.profile?.avatar || 'chai';
+  document.getElementById('btn-open-rename')?.addEventListener('click', () => {
+    document.getElementById('rename-input').value = state.profile?.name || '';
+    renameAvatar = state.profile?.avatar || 'chai';
+    const wrap = document.getElementById('rename-avatar-picker');
+    wrap.innerHTML = AVATARS.map(
+      (a) => `<button type="button" class="av-choice ${renameAvatar === a.id ? 'active' : ''}" data-rav="${a.id}">
+        ${renderAvatarSvg(a.id, 44)}
+        <span>${state.lang === 'hi' ? a.nameHi : a.name}</span>
+      </button>`
+    ).join('');
+    wrap.querySelectorAll('.av-choice').forEach((b) =>
+      b.addEventListener('click', () => {
+        renameAvatar = b.dataset.rav;
+        wrap.querySelectorAll('.av-choice').forEach((x) => x.classList.toggle('active', x.dataset.rav === renameAvatar));
+      })
+    );
+    document.getElementById('rename-modal').classList.remove('hidden');
+  });
+
+  document.getElementById('rename-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const newName = document.getElementById('rename-input').value.trim();
+    if (!newName || !state.profile) return;
+    try {
+      const res = await fetch(`/api/groups/${encodeURIComponent(state.group.code)}/member/${encodeURIComponent(state.profile.memberId)}/profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName, avatar: renameAvatar })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not rename');
+      state.profile.name = newName;
+      state.profile.avatar = renameAvatar;
+      saveJson(PROFILE_KEY, state.profile);
+      const me = getMe();
+      if (me) {
+        me.name = newName;
+        me.avatar = renameAvatar;
+      }
+      closeModal('rename-modal');
+      renderAll();
+      showToast(`🎭 Identity changed to "${newName}"!`, 'green');
+    } catch (err) {
+      showToast(err.message, 'amber');
+    }
+  });
+
   document.getElementById('join-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const name = document.getElementById('join-name').value.trim() || 'Namuna';
-    const zoneId = document.getElementById('join-zone').value || 'ground';
-    const code = (document.getElementById('join-code').value || 'NAMUNE26').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const memberId = state.profile?.memberId || 'm-' + Math.random().toString(36).slice(2, 10);
+    const errEl = document.getElementById('join-error');
+    if (errEl) errEl.textContent = '';
+    const username = (document.getElementById('join-username')?.value || '').trim().toLowerCase();
+    const pin = (document.getElementById('join-pin')?.value || '').trim();
+    const name = document.getElementById('join-name').value.trim() || randomSpyAlias();
+    const zoneId = document.getElementById('join-zone').value || state.group?.zones?.[0]?.id || 'main-gate';
+    const code = (document.getElementById('join-code').value || 'DEAN26').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-    state.group = await store.loadOrCreateGroup(code);
-    state.profile = { memberId, name, avatar: state.selectedAvatar, zoneId, groupCode: state.group.code };
-    saveJson(PROFILE_KEY, state.profile);
+    try {
+      state.group = await store.loadOrCreateGroup(code);
+      if (store.mode === 'server') {
+        const res = await fetch(`/api/groups/${encodeURIComponent(code)}/auth`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, pin, name, avatar: state.selectedAvatar, zoneId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+        state.profile = {
+          memberId: data.member.id,
+          username,
+          name: data.member.name,
+          avatar: data.member.avatar,
+          zoneId: data.member.zoneId,
+          groupCode: code
+        };
+        state.group = data.group;
+        saveJson(PROFILE_KEY, state.profile);
+      } else {
+        const memberId = state.profile?.memberId || 'm-' + Math.random().toString(36).slice(2, 10);
+        state.profile = { memberId, username, name, avatar: state.selectedAvatar, zoneId, groupCode: state.group.code };
+        saveJson(PROFILE_KEY, state.profile);
+        const joined = await store.joinMember({ memberId, name, avatar: state.selectedAvatar, zoneId });
+        if (joined?.group) state.group = joined.group;
+      }
 
-    const joined = await store.joinMember({ memberId, name, avatar: state.selectedAvatar, zoneId });
-    if (joined?.group) state.group = joined.group;
-
-    (state.group.alerts || []).forEach((a) => state.seenAlertIds.add(a.id));
-    history.replaceState({}, '', `/?group=${encodeURIComponent(state.group.code)}`);
-    closeModal('join-modal');
-    renderAll();
-    showToast(`🎉 Welcome ${name}! Ping Dean to top the Scoreboard!`, 'green');
+      (state.group.alerts || []).forEach((a) => state.seenAlertIds.add(a.id));
+      history.replaceState({}, '', `/?group=${encodeURIComponent(state.group.code)}`);
+      closeModal('join-modal');
+      renderAll();
+      showToast(`🎭 Logged in as ${state.profile.name}! (Private ID hidden)`, 'green');
+    } catch (err) {
+      if (errEl) errEl.textContent = err.message;
+      else showToast(err.message, 'red');
+    }
   });
 
   document.getElementById('btn-copy-link').addEventListener('click', async () => {
