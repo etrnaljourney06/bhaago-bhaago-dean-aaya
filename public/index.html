@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1CA3EC" />
+  <meta property="og:title" content="Bhaago Bhaago Dean Aaya — Live Campus Radar" />
+  <meta property="og:description" content="Real-time college zone Dean alert game & Top Spies scoreboard!" />
+  <meta property="og:image" content="/assets/logo.jpg" />
+  <title>Bhaago Bhaago Dean Aaya</title>
+  <link rel="icon" type="image/jpeg" href="/assets/logo.jpg" />
+  <link rel="apple-touch-icon" href="/assets/logo.jpg" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="state-safe">
+  <!-- Official Animated Loading Screen (uses uploaded Bhaago Bhaago Dean Aaya art!) -->
+  <div id="loading-splash" class="loading-splash" aria-label="Loading Bhaago Bhaago Dean Aaya">
+    <div class="splash-inner">
+      <img src="/assets/loading-bg.jpg" alt="Bhaago Bhaago Dean Aaya" class="splash-img" />
+      <div class="splash-bar-wrap">
+        <div class="splash-bar-track">
+          <div id="splash-bar-fill" class="splash-bar-fill">
+            <span class="splash-shoe">👟</span>
+          </div>
+        </div>
+        <div id="splash-pct" class="splash-pct">12%</div>
+        <div class="splash-caption">Loading campus radar...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Soft Manhunt Edge Danger Vignette (glows red when Dean is close!) -->
+  <div id="danger-vignette" class="danger-vignette"></div>
+
+  <div id="app" class="app-shell">
+    <!-- Signature Top Floating Game HUD Card (matches uploaded screenshots!) -->
+    <header class="game-hud">
+      <div class="hud-card">
+        <div class="hud-top-row">
+          <button id="hud-role-badge" class="hud-role-pill role-safe" title="Your Status">
+            <span id="hud-role-icon">🏃</span>
+            <span id="hud-role-text">LOOKOUT</span>
+          </button>
+
+          <div class="hud-center-timer">
+            <span id="hud-timer-label" class="hud-tiny-label">CAMPUS STATUS</span>
+            <strong id="hud-timer-value">SAFE</strong>
+          </div>
+
+          <button id="hud-coin-pill" class="hud-coin-pill" title="View Scoreboard">
+            <span class="coin-dot">🪙</span>
+            <span id="hud-my-coins">0</span>
+          </button>
+        </div>
+
+        <div class="hud-meta-row">
+          <span id="hud-students-count">🏃 5 students</span>
+          <span class="sep">·</span>
+          <span id="hud-deans-count" class="dean-stat">🧐 0 dean</span>
+          <span class="sep">·</span>
+          <button id="group-pill" class="hud-code-link" title="Copy Group Link">
+            <span id="group-pill-text">NAMUNE26</span> 🔗
+          </button>
+          <span id="sync-badge" class="sync-dot" title="Sync mode">🟢</span>
+        </div>
+      </div>
+
+      <!-- Attached Neon Lime / Orange Action Banner directly below HUD card -->
+      <button id="hud-action-strip" class="hud-action-strip safe">
+        <span id="hud-action-text">↔ PING · SQUAD SAFE — TAP TO SPOT DEAN</span>
+      </button>
+
+      <!-- Live Admin Broadcast Notice Banner (hidden unless Admin sends one!) -->
+      <div id="admin-notice-bar" class="admin-notice-bar hidden">
+        <strong>👑 NOTICE:</strong> <span id="admin-notice-text"></span>
+      </div>
+    </header>
+
+    <!-- Main Responsive Workspace -->
+    <main class="main-grid">
+      <!-- Primary Stage Panel -->
+      <section class="stage-panel">
+        <!-- MAP TAB -->
+        <div id="view-map" class="tab-view active">
+          <!-- Floating Heartbeat / 3-Bar Proximity Meter Card (Image 3 signature!) -->
+          <div id="proximity-card" class="proximity-card level-safe">
+            <div class="prox-heart-wrap">
+              <span id="prox-heart" class="prox-heart">❤️</span>
+            </div>
+            <div class="prox-right">
+              <div class="prox-bars">
+                <span class="pbar bar-1"></span>
+                <span class="pbar bar-2"></span>
+                <span class="pbar bar-3"></span>
+              </div>
+              <strong id="prox-label" class="prox-label">SAFE ZONE</strong>
+            </div>
+          </div>
+
+          <div class="map-frame">
+            <div id="map-container" class="map-container"></div>
+
+            <!-- Right-Side Floating Circular Controls (exact screenshot style!) -->
+            <div class="map-fab-stack top-right">
+              <button id="btn-flag-spot" class="map-circle-btn btn-navy-flag" title="Spot Dean Now!">🚩</button>
+              <button id="notif-btn" class="map-circle-btn" title="Enable Push Alerts">🔔</button>
+            </div>
+
+            <div class="map-fab-stack bottom-right">
+              <button id="btn-map-toggle" class="map-circle-btn" title="Switch 2D Park / GPS Radar">🗺️</button>
+              <button id="btn-gps-auto" class="map-circle-btn" title="Auto GPS Zone">➤</button>
+              <button id="lang-btn" class="map-circle-btn font-tiny" title="Switch Hinglish / हिंदी">HI</button>
+              <button id="sound-btn" class="map-circle-btn" title="Toggle Sound">🔊</button>
+              <button id="btn-demo-patrol" class="map-circle-btn btn-peach-circ" title="Demo Dean Patrol">🎭</button>
+            </div>
+
+            <!-- Bottom-Left Current Zone Chip -->
+            <button id="my-zone-chip" class="map-zone-pill">
+              <span id="my-zone-label">🏏 Central Ground</span>
+            </button>
+          </div>
+
+          <!-- Quick Zone Selector Pills -->
+          <div id="quick-zone-row" class="quick-zone-row"></div>
+        </div>
+
+        <!-- SCOREBOARD TAB (Requested explicitly!) -->
+        <div id="view-score" class="tab-view">
+          <div class="card score-hero-card">
+            <div class="score-head">
+              <div>
+                <h2 id="score-title">🏆 Top Dean Spotters</h2>
+                <p id="score-sub" class="muted">Jo sabse zyada Dean alerts bhejega woh King 👑</p>
+              </div>
+              <div id="my-rank-badge" class="rank-badge">#1</div>
+            </div>
+            <!-- Top 3 Podium -->
+            <div id="score-podium" class="score-podium"></div>
+          </div>
+
+          <div class="card panel-card">
+            <div class="panel-head">
+              <h2>📊 Full Squad Leaderboard</h2>
+              <button id="btn-spot-for-points" class="mini-btn chip-yellow">🚨 +25 Coins</button>
+            </div>
+            <div id="score-list" class="score-list"></div>
+          </div>
+        </div>
+
+        <!-- FEED TAB -->
+        <div id="view-feed" class="tab-view">
+          <div class="card panel-card">
+            <div class="panel-head">
+              <h2>📢 Live Alert Feed</h2>
+              <span id="feed-count" class="count-pill">0</span>
+            </div>
+            <div id="feed-list-mobile" class="feed-list"></div>
+            <form id="chat-form-mobile" class="chat-bar">
+              <input id="chat-input-mobile" type="text" placeholder="Bolo squad... (e.g. Canteen safe?)" maxlength="180" />
+              <button type="submit" class="btn-chunky btn-sky">Send</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- SQUAD TAB -->
+        <div id="view-squad" class="tab-view">
+          <div class="card invite-card">
+            <div class="invite-head">
+              <div>
+                <h2 id="invite-title">Share Group Link</h2>
+                <p id="invite-sub" class="muted">Send this link to your college squad — up to 500 students!</p>
+              </div>
+              <div class="group-code-badge" id="invite-code-big">DEAN26</div>
+            </div>
+            <div class="invite-link-box">
+              <input id="invite-link-input" type="text" readonly />
+              <button id="btn-copy-link" class="btn-chunky btn-yellow">Copy Link</button>
+            </div>
+            <div class="invite-actions">
+              <button id="btn-whatsapp" class="btn-chunky btn-mint">💬 WhatsApp Share</button>
+              <button id="btn-native-share" class="btn-chunky btn-sky">📤 Share</button>
+              <a href="/admin" class="btn-chunky btn-lavender" style="text-decoration:none">🔐 Owner Admin</a>
+            </div>
+            <p id="lan-tip" class="lan-tip hidden"></p>
+          </div>
+
+          <div class="card panel-card">
+            <div class="panel-head">
+              <h2 id="members-title">Live Squad Members</h2>
+              <span id="members-count" class="count-pill">0</span>
+            </div>
+            <div id="members-list" class="members-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Desktop Right Sidebar: Active Alerts + Live Scoreboard + Feed -->
+      <aside class="side-panel">
+        <div class="card side-score-card">
+          <div class="panel-head">
+            <h2>🏆 Top Spies</h2>
+            <button id="btn-open-full-score" class="mini-btn chip-yellow">See All</button>
+          </div>
+          <div id="side-score-list" class="side-score-list"></div>
+        </div>
+
+        <div class="card active-alerts-card">
+          <div class="panel-head">
+            <h2>🚨 Active Alerts</h2>
+            <span id="active-alert-count" class="count-pill danger">0</span>
+          </div>
+          <div id="active-alerts-box" class="active-alerts-box"></div>
+        </div>
+
+        <div class="card side-feed-card">
+          <div class="panel-head">
+            <h2>💬 Squad Feed</h2>
+            <span id="side-sync-label" class="muted small">Live</span>
+          </div>
+          <div id="feed-list-side" class="feed-list"></div>
+          <form id="chat-form-side" class="chat-bar">
+            <input id="chat-input-side" type="text" placeholder="Bolo squad..." maxlength="180" />
+            <button type="submit" class="btn-chunky btn-sky">Send</button>
+          </form>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Signature Bottom Floating Circular Dock (Image 1!) -->
+    <nav class="floating-dock" aria-label="Primary navigation">
+      <button class="dock-btn active" data-tab="map">
+        <span class="dock-circle dock-yellow">🏠</span>
+        <span id="nav-map" class="dock-label">Map</span>
+      </button>
+      <button class="dock-btn" data-tab="feed">
+        <span class="dock-circle dock-blue">💬</span>
+        <span id="nav-feed" class="dock-label">Alerts</span>
+      </button>
+      <button class="dock-btn" data-tab="score">
+        <span class="dock-circle dock-gold">🏆</span>
+        <span id="nav-score" class="dock-label">Top Spies</span>
+      </button>
+      <button class="dock-btn" data-tab="squad">
+        <span class="dock-circle dock-purple">🫂</span>
+        <span id="nav-squad" class="dock-label">Squad</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- URGENT IN-YOUR-ZONE SIREN OVERLAY -->
+  <div id="zone-siren-overlay" class="siren-overlay hidden" role="alertdialog" aria-modal="true">
+    <div class="siren-card">
+      <div class="siren-beacon">🚨 BHAAGO! VERY CLOSE! 🚨</div>
+      <div id="siren-mascot" class="siren-mascot"></div>
+      <h2 id="siren-title">DEAN IN CENTRAL GROUND!</h2>
+      <p id="siren-subtitle" class="siren-sub">Reported by Bunty • just now</p>
+      <div id="siren-note" class="siren-note hidden"></div>
+      <div class="siren-actions">
+        <button id="siren-escape-btn" class="btn-chunky btn-mint btn-lg">🏃 I Escaped! Safe</button>
+        <button id="siren-clear-btn" class="btn-chunky btn-yellow">✅ Dean Left (All Clear)</button>
+      </div>
+      <div class="escape-zones-wrap">
+        <span id="siren-move-label" class="muted small">Quick escape to:</span>
+        <div id="siren-escape-chips" class="escape-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZONE DETAILS SHEET MODAL -->
+  <div id="zone-modal" class="modal hidden">
+    <div class="modal-card zone-sheet">
+      <button class="modal-close" data-close="zone-modal">✕</button>
+      <div class="zone-sheet-head">
+        <div id="zm-emoji" class="zone-big-emoji">🏏</div>
+        <div>
+          <h2 id="zm-title">Central Ground</h2>
+          <p id="zm-sub" class="muted">Safe chill zone</p>
+        </div>
+      </div>
+      <div id="zm-alert-box" class="zm-alert-box hidden"></div>
+      <div class="zm-actions">
+        <button id="zm-im-here" class="btn-chunky btn-sky">📍 I'm Here</button>
+        <button id="zm-spot-here" class="btn-chunky btn-danger">🚨 Spot Here (+25)</button>
+      </div>
+      <div class="zm-section">
+        <h3 id="zm-squad-title">Squad chilling here</h3>
+        <div id="zm-members" class="zm-members"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT DEAN / SPOTTER MODAL -->
+  <div id="report-modal" class="modal hidden">
+    <div class="modal-card report-card">
+      <button class="modal-close" data-close="report-modal">✕</button>
+      <div class="report-head">
+        <div id="report-mascot"></div>
+        <div>
+          <h2>🚨 Ping Zone Alert!</h2>
+          <p class="muted">Earn <b>+25 coins</b> & climb the Top Spies board!</p>
+        </div>
+      </div>
+      <form id="report-form">
+        <div class="field-group">
+          <label>Who did you spot?</label>
+          <div id="spotter-picker" class="picker-row"></div>
+        </div>
+        <div class="field-group">
+          <label>Which zone?</label>
+          <select id="rep-zone-select" class="input-chunky"></select>
+        </div>
+        <div class="field-group">
+          <label>Heading toward (optional)</label>
+          <select id="rep-heading-select" class="input-chunky"></select>
+        </div>
+        <div class="field-group">
+          <label>Mood / Vibe</label>
+          <div id="mood-picker" class="picker-row compact"></div>
+        </div>
+        <div class="field-group">
+          <label id="lbl-rep-note">Quick clue (optional)</label>
+          <input id="rep-note-input" type="text" class="input-chunky" maxlength="110" placeholder="e.g. Moving fast towards canteen!" />
+          <div id="quick-notes-row" class="quick-notes-row"></div>
+        </div>
+        <button type="submit" id="btn-submit-alert" class="btn-chunky btn-danger btn-lg btn-full">🚨 SEND ALERT (+25 🪙)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ONBOARDING / JOIN GROUP MODAL -->
+  <div id="join-modal" class="modal hidden">
+    <div class="modal-card join-card">
+      <div class="join-hero">
+        <img src="/assets/logo.jpg" alt="Bhaago Bhaago Dean Aaya" class="join-logo-banner" />
+        <h2 id="join-title">Bhaago Bhaago Dean Aaya!</h2>
+        <p id="join-sub" class="muted">Apna cute avatar chuno & campus radar join karo.</p>
+      </div>
+      <form id="join-form">
+        <label class="field">
+          <span id="lbl-your-name">Your Nickname</span>
+          <input id="join-name" type="text" class="input-chunky" placeholder="e.g. Chintu / Priya / Bunty" maxlength="22" required />
+        </label>
+        <div class="field-group">
+          <label id="lbl-pick-avatar">Pick Your 2D Sticker</label>
+          <div id="avatar-picker" class="avatar-grid"></div>
+        </div>
+        <div class="join-row-2">
+          <label class="field">
+            <span id="lbl-start-zone">Where are you right now?</span>
+            <select id="join-zone" class="input-chunky"></select>
+          </label>
+          <label class="field">
+            <span id="lbl-group-code">Group Code</span>
+            <input id="join-code" type="text" class="input-chunky" value="NAMUNE26" maxlength="12" style="text-transform:uppercase" />
+          </label>
+        </div>
+        <button type="submit" id="btn-join-submit" class="btn-chunky btn-mint btn-lg btn-full">🚀 Enter Campus!</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE / SWITCH GROUP MODAL -->
+  <div id="switch-modal" class="modal hidden">
+    <div class="modal-card switch-card">
+      <button class="modal-close" data-close="switch-modal">✕</button>
+      <h2>🫂 Join or Create Squad</h2>
+      <div class="switch-section">
+        <label class="field">
+          <span>Join existing group code</span>
+          <div class="inline-row">
+            <input id="switch-code-input" type="text" class="input-chunky" placeholder="NAMUNE26" maxlength="12" style="text-transform:uppercase" />
+            <button id="btn-do-join-code" class="btn-chunky btn-sky">Join</button>
+          </div>
+        </label>
+      </div>
+      <hr class="divider" />
+      <form id="create-group-form" class="switch-section">
+        <h3 id="lbl-create-new">Create New Squad</h3>
+        <label class="field">
+          <span>Squad Name</span>
+          <input id="new-group-name" type="text" class="input-chunky" placeholder="e.g. CSE Section B Legends" maxlength="38" required />
+        </label>
+        <label class="field">
+          <span>College Name</span>
+          <input id="new-college-name" type="text" class="input-chunky" placeholder="e.g. ABC Engineering College" maxlength="48" required />
+        </label>
+        <button type="submit" class="btn-chunky btn-yellow btn-full">✨ Create & Get Invite Link</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

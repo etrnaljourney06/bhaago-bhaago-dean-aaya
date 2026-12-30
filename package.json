@@ -1,0 +1,12 @@
+{
+  "name": "namune-radar",
+  "version": "1.0.0",
+  "description": "Cute 2D College Campus Zone Alert & Dean Radar PWA for student squads",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

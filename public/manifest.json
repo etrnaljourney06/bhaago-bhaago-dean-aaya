@@ -1,0 +1,18 @@
+{
+  "name": "Bhaago Bhaago Dean Aaya",
+  "short_name": "DeanAaya",
+  "description": "Real-time college zone Dean alert game & Top Spies scoreboard for your campus!",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1CA3EC",
+  "theme_color": "#1CA3EC",
+  "icons": [
+    {
+      "src": "/assets/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
