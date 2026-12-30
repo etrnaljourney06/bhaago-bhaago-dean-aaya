@@ -1,5 +1,10 @@
 let authToken = localStorage.getItem('bbda_admin_token') || '';
 let activeGroup = null;
+let adminMap = null;
+let adminTile = null;
+let adminMapStyle = 'street';
+let adminOverlay = null;
+let dropMode = false;
 
 function headers() {
   const h = { 'Content-Type': 'application/json' };
@@ -12,7 +17,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(window.__t);
-  window.__t = setTimeout(() => el.classList.add('hidden'), 3000);
+  window.__t = setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
 function esc(s) {
@@ -24,6 +29,108 @@ async function api(url, opts = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
+}
+
+function makeTile(style) {
+  if (style === 'satellite') {
+    return L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 20, attribution: '© Esri Satellite' }
+    );
+  }
+  return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 20,
+    attribution: '© OpenStreetMap'
+  });
+}
+
+function ensureAdminMap() {
+  if (!window.L || !activeGroup) return;
+  const c = activeGroup.campusCenter || { lat: 28.6139, lng: 77.2090 };
+  if (!adminMap) {
+    adminMap = L.map('admin-map', { center: [c.lat, c.lng], zoom: c.calibrated ? 18 : 16 });
+    adminTile = makeTile(adminMapStyle).addTo(adminMap);
+    adminOverlay = L.layerGroup().addTo(adminMap);
+
+    adminMap.on('click', (e) => {
+      if (!dropMode) return;
+      collectZonesFromDom();
+      const n = activeGroup.zones.length + 1;
+      const palette = ['#7EE2A0', '#7CC6FE', '#FFE07D', '#FF9E9E', '#C7B8FF', '#FFC08A', '#FFADCB', '#9AE8D8'];
+      activeGroup.zones.push({
+        id: `zone-${Date.now().toString(36).slice(-5)}`,
+        name: `Zone ${n}`,
+        nameHi: `ज़ोन ${n}`,
+        emoji: '📍',
+        color: palette[n % palette.length],
+        risk: 'low',
+        lat: Number(e.latlng.lat.toFixed(6)),
+        lng: Number(e.latlng.lng.toFixed(6)),
+        radius: 55
+      });
+      activeGroup.campusCenter.calibrated = true;
+      toggleDropMode(false);
+      renderZones();
+      renderAdminMapZones();
+      toast('Zone dropped! Rename it below & hit Save All Changes!');
+    });
+  } else {
+    adminMap.setView([c.lat, c.lng], Math.max(adminMap.getZoom(), c.calibrated ? 18 : 16));
+  }
+  setTimeout(() => adminMap?.invalidateSize(), 150);
+  renderAdminMapZones();
+}
+
+function renderAdminMapZones() {
+  if (!adminMap || !adminOverlay || !activeGroup) return;
+  adminOverlay.clearLayers();
+
+  (activeGroup.zones || []).forEach((z, idx) => {
+    if (!Number.isFinite(z.lat) || !Number.isFinite(z.lng)) return;
+
+    const circle = L.circle([z.lat, z.lng], {
+      radius: z.radius || 55,
+      color: '#162044',
+      weight: 2.5,
+      fillColor: z.color || '#7EE2A0',
+      fillOpacity: 0.34
+    }).addTo(adminOverlay);
+
+    const marker = L.marker([z.lat, z.lng], {
+      draggable: true,
+      icon: L.divIcon({
+        className: 'adm-pin-icon',
+        html: `<div class="adm-pin-bubble">${esc(z.emoji)} ${esc(z.name)}</div>`,
+        iconAnchor: [45, 16]
+      })
+    }).addTo(adminOverlay);
+
+    marker.on('drag', (e) => {
+      circle.setLatLng(e.latlng);
+    });
+
+    marker.on('dragend', (e) => {
+      const pos = e.target.getLatLng();
+      activeGroup.zones[idx].lat = Number(pos.lat.toFixed(6));
+      activeGroup.zones[idx].lng = Number(pos.lng.toFixed(6));
+      activeGroup.campusCenter.calibrated = true;
+      const box = document.querySelector(`.zone-box[data-idx="${idx}"]`);
+      if (box) {
+        box.querySelector('.zb-lat').value = activeGroup.zones[idx].lat;
+        box.querySelector('.zb-lng').value = activeGroup.zones[idx].lng;
+      }
+      toast(`Moved "${z.name}" — click Save All Changes!`);
+    });
+  });
+}
+
+function toggleDropMode(force) {
+  dropMode = typeof force === 'boolean' ? force : !dropMode;
+  const btn = document.getElementById('btn-drop-mode');
+  btn.classList.toggle('active-drop', dropMode);
+  btn.textContent = dropMode ? '🎯 Click Map Now!' : '📍 Tap Map to Add Zone';
+  const mapEl = document.getElementById('admin-map');
+  if (mapEl) mapEl.style.cursor = dropMode ? 'crosshair' : '';
 }
 
 async function checkSession() {
@@ -73,10 +180,11 @@ async function refreshOverview() {
     const c = activeGroup.campusCenter;
     document.getElementById('cfg-gps-status').textContent = c?.calibrated
       ? `✅ Calibrated College GPS: ${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`
-      : `⚠️ Using demo coords (${c?.lat?.toFixed(4)}, ${c?.lng?.toFixed(4)}) — tap "Lock My College GPS Here" while standing on campus!`;
+      : `⚠️ Search your college or tap "Lock My College GPS Here" to center the real map on your campus!`;
 
     renderZones();
     renderMembers();
+    ensureAdminMap();
   } catch (err) {
     if (err.message.includes('login')) showLogin();
     else toast('Error: ' + err.message);
@@ -106,20 +214,46 @@ function renderZones() {
           <input type="number" step="0.00001" class="zb-lat" value="${z.lat ?? ''}" placeholder="Lat" />
           <input type="number" step="0.00001" class="zb-lng" value="${z.lng ?? ''}" placeholder="Lng" />
         </div>
-        <input type="number" min="15" max="400" class="zb-radius" value="${z.radius || 55}" placeholder="Radius (meters)" />
+        <label class="field">
+          <span>Radius: <b class="rad-val">${z.radius || 55}m</b></span>
+          <input type="range" min="15" max="300" class="zb-radius" value="${z.radius || 55}" />
+        </label>
       </div>`
     )
     .join('');
 
+  wrap.querySelectorAll('.zone-box').forEach((box) => {
+    const idx = Number(box.dataset.idx);
+    box.querySelector('.zb-radius').addEventListener('input', (e) => {
+      const r = Number(e.target.value) || 55;
+      box.querySelector('.rad-val').textContent = `${r}m`;
+      activeGroup.zones[idx].radius = r;
+      renderAdminMapZones();
+    });
+    box.querySelector('.zb-name').addEventListener('input', (e) => {
+      activeGroup.zones[idx].name = e.target.value;
+      renderAdminMapZones();
+    });
+    box.querySelector('.zb-emoji').addEventListener('input', (e) => {
+      activeGroup.zones[idx].emoji = e.target.value;
+      renderAdminMapZones();
+    });
+    box.querySelector('.zb-color').addEventListener('input', (e) => {
+      activeGroup.zones[idx].color = e.target.value;
+      renderAdminMapZones();
+    });
+  });
+
   wrap.querySelectorAll('[data-del]').forEach((b) => {
     b.addEventListener('click', () => {
-      if (activeGroup.zones.length <= 2) {
-        toast('Minimum 2 zones required!');
+      if (activeGroup.zones.length <= 1) {
+        toast('Minimum 1 zone required!');
         return;
       }
       collectZonesFromDom();
       activeGroup.zones.splice(Number(b.dataset.del), 1);
       renderZones();
+      renderAdminMapZones();
     });
   });
 }
@@ -141,11 +275,15 @@ function collectZonesFromDom() {
 
 function renderMembers() {
   const ranked = [...(activeGroup.members || [])].sort((a, b) => (b.alertsSent || 0) - (a.alertsSent || 0));
+  if (!ranked.length) {
+    document.getElementById('members-table').innerHTML = `<div class="muted small">Abhi koi real student join nahi hua hai — invite link share karo!</div>`;
+    return;
+  }
   document.getElementById('members-table').innerHTML = ranked
     .map(
       (m) => `<div class="mem-row">
         <div>
-          <strong>${esc(m.name)}</strong> ${m.isBot ? '<span class="mem-meta">(demo)</span>' : ''}
+          <strong>${esc(m.name)}</strong>
           <div class="mem-meta">🚨 ${m.alertsSent || 0} alerts · 🪙 ${m.points || 0} · Zone: ${esc(m.zoneId)}</div>
         </div>
         <button class="btn btn-danger" style="padding:5px 9px;font-size:0.75rem" data-kick="${esc(m.id)}">Remove</button>
@@ -193,6 +331,47 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
 });
 
 document.getElementById('btn-refresh').addEventListener('click', refreshOverview);
+document.getElementById('btn-drop-mode').addEventListener('click', () => toggleDropMode());
+
+document.getElementById('btn-map-style').addEventListener('click', () => {
+  adminMapStyle = adminMapStyle === 'street' ? 'satellite' : 'street';
+  if (adminMap && adminTile) {
+    adminMap.removeLayer(adminTile);
+    adminTile = makeTile(adminMapStyle).addTo(adminMap);
+  }
+  document.getElementById('btn-map-style').textContent = adminMapStyle === 'satellite' ? '🗺️ Street Map' : '🛰️ Satellite';
+});
+
+document.getElementById('map-search-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = document.getElementById('map-search-input').value.trim();
+  if (!q) return;
+  toast('Searching college location...');
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+    const results = await res.json();
+    if (!results.length) {
+      toast('Location nahi mili — thoda clear naam try karo!');
+      return;
+    }
+    const lat = Number(results[0].lat);
+    const lng = Number(results[0].lon);
+    const oldC = activeGroup.campusCenter;
+    activeGroup.campusCenter = { lat, lng, calibrated: true };
+    activeGroup.zones = activeGroup.zones.map((z) => ({
+      ...z,
+      lat: Number((lat + (z.lat - oldC.lat)).toFixed(6)),
+      lng: Number((lng + (z.lng - oldC.lng)).toFixed(6))
+    }));
+    adminMap?.setView([lat, lng], 18, { animate: true });
+    document.getElementById('cfg-gps-status').textContent = `✅ Centered on: ${results[0].display_name.slice(0, 65)}`;
+    renderZones();
+    renderAdminMapZones();
+    toast('Found! Drag zones onto exact buildings & hit Save!');
+  } catch {
+    toast('Search failed — try GPS button instead!');
+  }
+});
 
 document.getElementById('btn-copy-invite').addEventListener('click', async () => {
   const url = document.getElementById('admin-invite-url').value;
@@ -245,9 +424,11 @@ document.getElementById('btn-gps-center').addEventListener('click', () => {
         lat: Number((lat + (z.lat - oldC.lat)).toFixed(6)),
         lng: Number((lng + (z.lng - oldC.lng)).toFixed(6))
       }));
+      adminMap?.setView([lat, lng], 18, { animate: true });
       document.getElementById('cfg-gps-status').textContent = `✅ Ready to save GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       renderZones();
-      toast('GPS locked! Click "Save All Changes"!');
+      renderAdminMapZones();
+      toast('GPS locked! Drag zones & click "Save All Changes"!');
     },
     () => toast('Allow location permission first!'),
     { enableHighAccuracy: true }
@@ -256,6 +437,7 @@ document.getElementById('btn-gps-center').addEventListener('click', () => {
 
 document.getElementById('btn-add-zone').addEventListener('click', () => {
   collectZonesFromDom();
+  const c = adminMap ? adminMap.getCenter() : activeGroup.campusCenter;
   const n = activeGroup.zones.length + 1;
   activeGroup.zones.push({
     id: `zone-${Date.now().toString(36).slice(-4)}`,
@@ -264,12 +446,13 @@ document.getElementById('btn-add-zone').addEventListener('click', () => {
     emoji: '🏫',
     color: '#A5F3FC',
     risk: 'low',
-    lat: activeGroup.campusCenter.lat,
-    lng: activeGroup.campusCenter.lng,
+    lat: Number(c.lat.toFixed(6)),
+    lng: Number(c.lng.toFixed(6)),
     radius: 55
   });
   renderZones();
-  toast('New zone added — edit & hit Save!');
+  renderAdminMapZones();
+  toast('New zone added at map center — drag it into place & Save!');
 });
 
 document.getElementById('btn-save-config').addEventListener('click', async () => {
@@ -286,7 +469,7 @@ document.getElementById('btn-save-config').addEventListener('click', async () =>
         zones: activeGroup.zones
       })
     });
-    toast('✅ Saved! Live on all student phones!');
+    toast('✅ Saved! Real map & zones updated live on ALL phones!');
     refreshOverview();
   } catch (e) {
     toast(e.message);

@@ -14,21 +14,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="state-safe">
-  <!-- Official Animated Loading Screen (uses uploaded Bhaago Bhaago Dean Aaya art!) -->
+  <!-- Official Animated Loading Screen (hides baked-in static bar, uses real animated loader!) -->
   <div id="loading-splash" class="loading-splash" aria-label="Loading Bhaago Bhaago Dean Aaya">
     <div class="splash-inner">
-      <img src="/assets/loading-bg.jpg" alt="Bhaago Bhaago Dean Aaya" class="splash-img" />
+      <div class="splash-art-crop">
+        <img src="/assets/loading-bg.jpg" alt="Bhaago Bhaago Dean Aaya" class="splash-img" />
+      </div>
       <div class="splash-bar-wrap">
+        <div class="splash-bar-label">LOADING...</div>
         <div class="splash-bar-track">
           <div id="splash-bar-fill" class="splash-bar-fill">
             <span class="splash-shoe">👟</span>
           </div>
         </div>
         <div id="splash-pct" class="splash-pct">12%</div>
-        <div class="splash-caption">Loading campus radar...</div>
+        <div class="splash-caption">Connecting to real-time campus radar...</div>
       </div>
     </div>
   </div>
@@ -111,11 +116,11 @@
             </div>
 
             <div class="map-fab-stack bottom-right">
-              <button id="btn-map-toggle" class="map-circle-btn" title="Switch 2D Park / GPS Radar">🗺️</button>
-              <button id="btn-gps-auto" class="map-circle-btn" title="Auto GPS Zone">➤</button>
+              <button id="btn-sat-toggle" class="map-circle-btn" title="Toggle Satellite / Street Map">🛰️</button>
+              <button id="btn-gps-auto" class="map-circle-btn" title="Locate Me (Live GPS)">➤</button>
+              <button id="btn-map-toggle" class="map-circle-btn" title="Switch Real Map / Radar View">🗺️</button>
               <button id="lang-btn" class="map-circle-btn font-tiny" title="Switch Hinglish / हिंदी">HI</button>
               <button id="sound-btn" class="map-circle-btn" title="Toggle Sound">🔊</button>
-              <button id="btn-demo-patrol" class="map-circle-btn btn-peach-circ" title="Demo Dean Patrol">🎭</button>
             </div>
 
             <!-- Bottom-Left Current Zone Chip -->

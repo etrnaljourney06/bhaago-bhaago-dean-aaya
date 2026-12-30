@@ -71,13 +71,7 @@ function createInitialStore() {
         campusCenter: { lat: 28.6139, lng: 77.2090, calibrated: false },
         zones: defaultZones(28.6139, 77.2090),
         announcement: null,
-        members: [
-          { id: 'bot-kittu', name: 'Kittu', avatar: 'hoodie', zoneId: 'admin', lastSeen: now, online: true, isBot: true, alertsSent: 9, confirmsGiven: 4, clearsGiven: 3, points: 295 },
-          { id: 'bot-rohan', name: 'Rohan', avatar: 'chai', zoneId: 'canteen', lastSeen: now, online: true, isBot: true, alertsSent: 7, confirmsGiven: 5, clearsGiven: 2, points: 245 },
-          { id: 'bot-priya', name: 'Priya', avatar: 'specs', zoneId: 'library', lastSeen: now, online: true, isBot: true, alertsSent: 5, confirmsGiven: 6, clearsGiven: 1, points: 195 },
-          { id: 'bot-bunty', name: 'Bunty', avatar: 'cricket', zoneId: 'ground', lastSeen: now, online: true, isBot: true, alertsSent: 4, confirmsGiven: 3, clearsGiven: 2, points: 150 },
-          { id: 'bot-neha', name: 'Neha', avatar: 'scooty', zoneId: 'parking', lastSeen: now, online: true, isBot: true, alertsSent: 2, confirmsGiven: 2, clearsGiven: 1, points: 80 }
-        ],
+        members: [],
         alerts: [],
         messages: [
           {
@@ -85,18 +79,8 @@ function createInitialStore() {
             type: 'system',
             senderName: 'Bhaago Bhaago Dean Aaya',
             avatar: 'dean',
-            text: 'Welcome squad! 500 students tak ready — Dean dikhe toh turant PING karo aur Scoreboard King bano 👑',
-            timestamp: now - 1000 * 60 * 14
-          },
-          {
-            id: 'msg-welcome-2',
-            type: 'chat',
-            senderId: 'bot-kittu',
-            senderName: 'Kittu',
-            avatar: 'hoodie',
-            zoneId: 'admin',
-            text: 'Main Admin Block pe nazar rakhe hoon 👀 abhi sab safe hai!',
-            timestamp: now - 1000 * 60 * 6
+            text: 'Real-time campus radar live hai! Sirf asli students yahan dikhenge — Dean dikhe toh turant PING karo! 🚨',
+            timestamp: now
           }
         ]
       }
@@ -114,7 +98,9 @@ function loadStore() {
         if (!parsed.primaryGroupCode) parsed.primaryGroupCode = Object.keys(parsed.groups)[0] || DEFAULT_GROUP_CODE;
         for (const g of Object.values(parsed.groups)) {
           if (!g.maxMembers) g.maxMembers = MAX_MEMBERS_DEFAULT;
-          (g.members || []).forEach(ensureMemberStats);
+          // Auto-purge any legacy fake/bot spies so only real students remain!
+          g.members = (g.members || []).filter((m) => !m.isBot && !String(m.id || '').startsWith('bot-'));
+          g.members.forEach(ensureMemberStats);
         }
         return parsed;
       }

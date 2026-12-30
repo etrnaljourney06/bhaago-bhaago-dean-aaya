@@ -19,6 +19,15 @@ import {
 } from './sound.js';
 import { areZonesAdjacent, renderCute2DMap } from './map2d.js';
 import { detectClosestZone, getCurrentGpsOnce, renderGpsRadarMap } from './gps.js';
+import {
+  destroyLiveMap,
+  getRealMapStyle,
+  invalidateLiveMap,
+  isLeafletReady,
+  panToCoords,
+  renderLiveLeafletMap,
+  toggleRealMapStyle
+} from './live-map.js';
 import { CampusStore } from './store.js';
 
 const PROFILE_KEY = 'namune_radar_profile_v1';
@@ -29,7 +38,7 @@ const store = new CampusStore();
 const state = {
   lang: 'en',
   soundOn: true,
-  mapMode: '2d',
+  mapMode: 'live', // 'live' (Real Leaflet Map) | 'gps' (Radar View) | '2d'
   activeTab: 'map',
   group: null,
   profile: loadJson(PROFILE_KEY, null),
@@ -144,7 +153,9 @@ function applyI18n() {
   document.getElementById('lang-btn').textContent = state.lang === 'en' ? 'HI' : 'EN';
   document.getElementById('sound-btn').textContent = state.soundOn ? '🔊' : '🔇';
   document.getElementById('btn-gps-auto').classList.toggle('gps-active', state.gpsAutoOn);
-  document.getElementById('btn-map-toggle').textContent = state.mapMode === '2d' ? '🗺️' : '📡';
+  document.getElementById('btn-map-toggle').textContent = state.mapMode === 'live' ? '📡' : '🗺️';
+  const satBtn = document.getElementById('btn-sat-toggle');
+  if (satBtn) satBtn.textContent = getRealMapStyle() === 'satellite' ? '🗺️' : '🛰️';
 
   document.getElementById('nav-map').textContent = t('tabMap');
   document.getElementById('nav-feed').textContent = t('tabFeed');
@@ -306,6 +317,11 @@ function renderMap() {
     lang: state.lang,
     onZoneClick: (zoneId) => openZoneModal(zoneId)
   };
+  if (state.mapMode === 'live' && isLeafletReady()) {
+    renderLiveLeafletMap(container, opts);
+    return;
+  }
+  destroyLiveMap();
   if (state.mapMode === 'gps') {
     renderGpsRadarMap(container, opts);
   } else {
@@ -351,6 +367,13 @@ function renderScoreboard() {
     first ? { m: first, place: 1, medal: '👑' } : null,
     third ? { m: third, place: 3, medal: '🥉' } : null
   ].filter(Boolean);
+
+  if (!ranked.length) {
+    podiumWrap.innerHTML = `<div class="muted small" style="grid-column:1/-1;text-align:center;padding:12px">Abhi koi real spy nahi hai — join karke pehla Dean alert bhejo aur #1 bano! 👑</div>`;
+    document.getElementById('score-list').innerHTML = '';
+    document.getElementById('side-score-list').innerHTML = `<div class="muted small" style="text-align:center;padding:8px">No real spies yet — be #1!</div>`;
+    return;
+  }
 
   podiumWrap.innerHTML = slots
     .map(({ m, place, medal }) => `<div class="podium-slot place-${place}">
@@ -903,7 +926,10 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-view').forEach((el) => el.classList.remove('active'));
   document.getElementById(`view-${tab}`)?.classList.add('active');
   document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  if (tab === 'map') renderMap();
+  if (tab === 'map') {
+    renderMap();
+    invalidateLiveMap();
+  }
   if (tab === 'score') renderScoreboard();
   if (tab === 'squad') renderSquad();
 }
@@ -947,13 +973,20 @@ function bindEvents() {
   });
 
   document.getElementById('btn-map-toggle').addEventListener('click', () => {
-    state.mapMode = state.mapMode === '2d' ? 'gps' : '2d';
+    state.mapMode = state.mapMode === 'live' ? 'gps' : 'live';
     applyI18n();
     renderMap();
-    showToast(state.mapMode === '2d' ? '🗺️ 2D Park Map' : '📡 Live GPS Radar');
+    showToast(state.mapMode === 'live' ? '🗺️ Real Campus Map' : '📡 Radar View');
   });
-  document.getElementById('btn-gps-auto').addEventListener('click', toggleAutoGps);
-  document.getElementById('btn-demo-patrol').addEventListener('click', triggerDemoPatrol);
+  document.getElementById('btn-sat-toggle')?.addEventListener('click', () => {
+    const mode = toggleRealMapStyle();
+    applyI18n();
+    showToast(mode === 'satellite' ? '🛰️ Satellite View' : '🗺️ Street Map');
+  });
+  document.getElementById('btn-gps-auto').addEventListener('click', async () => {
+    await toggleAutoGps();
+    if (state.userGps) panToCoords(state.userGps.lat, state.userGps.lng, 18);
+  });
 
   document.querySelectorAll('[data-close]').forEach((btn) =>
     btn.addEventListener('click', () => closeModal(btn.dataset.close))

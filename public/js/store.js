@@ -3,7 +3,7 @@ import { createDefaultZones } from './data.js';
 const STORAGE_KEY = 'namune_radar_local_v1';
 const CHANNEL_NAME = 'namune_radar_sync_v1';
 
-function createLocalSeed(code = 'NAMUNE26', name = 'Backbenchers Gang', collegeName = 'Apna Mast College') {
+function createLocalSeed(code = 'DEAN26', name = 'Official College Radar', collegeName = 'My College Campus') {
   const now = Date.now();
   return {
     code,
@@ -13,32 +13,16 @@ function createLocalSeed(code = 'NAMUNE26', name = 'Backbenchers Gang', collegeN
     alertTtlMinutes: 12,
     campusCenter: { lat: 28.6139, lng: 77.2090, calibrated: false },
     zones: createDefaultZones(28.6139, 77.2090),
-    members: [
-      { id: 'bot-kittu', name: 'Kittu', avatar: 'hoodie', zoneId: 'admin', lastSeen: now, online: true, isBot: true, alertsSent: 9, confirmsGiven: 4, clearsGiven: 3, points: 295 },
-      { id: 'bot-rohan', name: 'Rohan', avatar: 'chai', zoneId: 'canteen', lastSeen: now, online: true, isBot: true, alertsSent: 7, confirmsGiven: 5, clearsGiven: 2, points: 245 },
-      { id: 'bot-priya', name: 'Priya', avatar: 'specs', zoneId: 'library', lastSeen: now, online: true, isBot: true, alertsSent: 5, confirmsGiven: 6, clearsGiven: 1, points: 195 },
-      { id: 'bot-bunty', name: 'Bunty', avatar: 'cricket', zoneId: 'ground', lastSeen: now, online: true, isBot: true, alertsSent: 4, confirmsGiven: 3, clearsGiven: 2, points: 150 },
-      { id: 'bot-neha', name: 'Neha', avatar: 'scooty', zoneId: 'parking', lastSeen: now, online: true, isBot: true, alertsSent: 2, confirmsGiven: 2, clearsGiven: 1, points: 80 }
-    ],
+    members: [],
     alerts: [],
     messages: [
       {
         id: 'msg-w1',
         type: 'system',
-        senderName: 'Namune Radar',
+        senderName: 'Bhaago Bhaago Dean Aaya',
         avatar: 'dean',
-        text: 'Squad ready! Ground mein chill karo — Dean dikhe toh turant ALERT dabana.',
-        timestamp: now - 1000 * 60 * 10
-      },
-      {
-        id: 'msg-w2',
-        type: 'chat',
-        senderId: 'bot-rohan',
-        senderName: 'Rohan',
-        avatar: 'chai',
-        zoneId: 'canteen',
-        text: 'Canteen mein garam samosa nikla hai, safe hai aa jao ☕',
-        timestamp: now - 1000 * 60 * 3
+        text: 'Real-time radar ready! Join karo aur Dean dikhe toh turant PING karo 🚨',
+        timestamp: now
       }
     ]
   };

@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <link rel="stylesheet" href="/admin.css" />
 </head>
 <body>
@@ -118,17 +120,27 @@
       <p id="cfg-gps-status" class="muted small" style="margin-top:8px">GPS center: loading...</p>
     </section>
 
-    <!-- Full Zone Manager (Add / Edit / Delete!) -->
+    <!-- Full Visual Map Zone Manager (Real Street + Satellite Map!) -->
     <section class="card">
       <div class="card-head">
-        <h2>🗺️ Campus Zones Manager</h2>
+        <h2>🗺️ Real College Map — Visual Zone Builder</h2>
         <div class="row-actions">
+          <button id="btn-map-style" class="btn btn-lavender">🛰️ Satellite</button>
+          <button id="btn-drop-mode" class="btn btn-yellow">📍 Tap Map to Add Zone</button>
           <button id="btn-add-zone" class="btn btn-sky">➕ Add Zone</button>
           <button id="btn-save-config" class="btn btn-mint">💾 Save All Changes</button>
         </div>
       </div>
-      <p class="muted small" style="margin-bottom:10px">Har zone ka naam, Hindi naam, emoji, color, GPS lat/lng aur radius (meters) edit karo — Save dabate hi sabhi 500 phones pe live update ho jayega!</p>
-      <div id="zones-list" class="zones-grid"></div>
+
+      <form id="map-search-form" class="inline-form" style="margin-bottom:10px">
+        <input id="map-search-input" type="text" placeholder="Search your college name or city (e.g. IIT Delhi, Amity Noida, etc.)" />
+        <button type="submit" class="btn btn-sky">🔍 Find College</button>
+      </form>
+
+      <p id="drop-hint" class="drop-hint">💡 <b>Drag any zone pin</b> on the real map to move it, or tap <b>"Tap Map to Add Zone"</b> and click directly on your college building/ground!</p>
+      <div id="admin-map" class="admin-map"></div>
+
+      <div id="zones-list" class="zones-grid" style="margin-top:12px"></div>
     </section>
 
     <!-- Quick Moderation Controls -->

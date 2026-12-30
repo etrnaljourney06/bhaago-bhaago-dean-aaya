@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bbda-v2';
+const CACHE_NAME = 'bbda-v3';
 const ASSETS = [
   '/',
   '/index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   '/js/avatars.js',
   '/js/sound.js',
   '/js/map2d.js',
+  '/js/live-map.js',
   '/js/gps.js',
   '/js/store.js',
   '/js/app.js'
