@@ -74,6 +74,34 @@ export function panToCoords(lat, lng, zoom = 18) {
   }
 }
 
+export function fitAllZones(group, userGps = null) {
+  if (!mapInstance || !isLeafletReady() || !group) return;
+  const pts = (group.zones || [])
+    .filter((z) => Number.isFinite(z.lat) && Number.isFinite(z.lng))
+    .map((z) => [z.lat, z.lng]);
+  if (userGps && Number.isFinite(userGps.lat) && Number.isFinite(userGps.lng) && pts.length) {
+    // Include user GPS ONLY if within ~3 km of campus so zones stay crisp!
+    const ref = pts[0];
+    const dLat = Math.abs(userGps.lat - ref[0]);
+    const dLng = Math.abs(userGps.lng - ref[1]);
+    if (dLat < 0.03 && dLng < 0.03) pts.push([userGps.lat, userGps.lng]);
+  }
+  if (pts.length >= 2) {
+    mapInstance.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 18, animate: true });
+  } else if (pts.length === 1) {
+    mapInstance.setView(pts[0], 18, { animate: true });
+  }
+}
+
+function approxKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export function invalidateLiveMap() {
   if (mapInstance) {
     setTimeout(() => mapInstance?.invalidateSize(), 120);
@@ -104,14 +132,22 @@ export function renderLiveLeafletMap(container, state) {
     markerLayersGroup = L.layerGroup().addTo(mapInstance);
     lastCenterKey = centerKey;
     // Ensure tiles ALWAYS render cleanly on mobile & desktop after splash fades out!
-    [120, 400, 950].forEach((ms) => setTimeout(() => mapInstance?.invalidateSize(), ms));
+    [120, 400, 950].forEach((ms) => setTimeout(() => {
+      mapInstance?.invalidateSize();
+      if (ms === 400) fitAllZones(group, userGps);
+    }, ms));
   } else if (center.calibrated && lastCenterKey !== centerKey) {
     lastCenterKey = centerKey;
-    mapInstance.setView([center.lat, center.lng], 18, { animate: true });
+    fitAllZones(group, userGps);
   }
   if (userGps && !centeredOnUserOnce && Number.isFinite(userGps.lat)) {
     centeredOnUserOnce = true;
-    mapInstance.setView([userGps.lat, userGps.lng], 18, { animate: true });
+    const km = approxKm(userGps.lat, userGps.lng, center.lat, center.lng);
+    if (km <= 3) {
+      // Close to college: fit BOTH user live dot AND all campus zones!
+      fitAllZones(group, userGps);
+    }
+    // If far away (>3km), keep campus zones visible on screen (never vanish!)
   }
 
   zoneLayersGroup.clearLayers();

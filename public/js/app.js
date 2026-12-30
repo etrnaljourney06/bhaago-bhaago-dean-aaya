@@ -21,6 +21,7 @@ import { areZonesAdjacent, renderCute2DMap } from './map2d.js';
 import { detectClosestZone, getCurrentGpsOnce, renderGpsRadarMap } from './gps.js';
 import {
   destroyLiveMap,
+  fitAllZones,
   getRealMapStyle,
   invalidateLiveMap,
   isLeafletReady,
@@ -991,13 +992,17 @@ function bindEvents() {
     applyI18n();
     showToast(mode === 'satellite' ? '🛰️ Satellite View' : '🗺️ Street Map');
   });
+  document.getElementById('btn-fit-zones')?.addEventListener('click', () => {
+    fitAllZones(state.group, state.userGps);
+    showToast('🎯 All campus zones centered!', 'green');
+  });
   document.getElementById('btn-gps-auto').addEventListener('click', async () => {
     await toggleAutoGps();
-    if (state.userGps) panToCoords(state.userGps.lat, state.userGps.lng, 18);
+    if (state.userGps) fitAllZones(state.group, state.userGps);
   });
   document.getElementById('btn-live-loc-chip')?.addEventListener('click', async () => {
     await toggleAutoGps();
-    if (state.userGps) panToCoords(state.userGps.lat, state.userGps.lng, 18);
+    if (state.userGps) fitAllZones(state.group, state.userGps);
   });
 
   // Student Feedback Modal

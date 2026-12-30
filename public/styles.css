@@ -1139,10 +1139,55 @@ body.state-danger .danger-vignette {
 .radar-sweep-arm { animation: sweep-spin 6s linear infinite; }
 @keyframes sweep-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-/* Mobile Responsive */
+/* Mobile-first critical grid fix — prevents horizontal overflow on phones! */
+.stage-panel, .side-panel, .tab-view, .map-frame, .card {
+  min-width: 0;
+  max-width: 100%;
+}
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(310px, 0.85fr);
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+}
+
 @media (max-width: 960px) {
-  .main-grid { grid-template-columns: 1fr; }
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .side-panel { display: none; }
+  .app-shell {
+    padding: 8px 8px calc(98px + env(safe-area-inset-bottom));
+  }
+  .hud-card { padding: 7px 10px 6px; border-radius: 18px; }
+  .hud-action-strip { width: 97%; font-size: 0.78rem; padding: 10px 10px 7px; }
+  .proximity-card { max-width: 100%; padding: 6px 14px 6px 8px; margin-bottom: 8px; border-radius: 20px; }
+  .prox-heart-wrap { width: 42px; height: 42px; font-size: 1.2rem; }
+  .prox-label { font-size: 0.94rem; }
+  .pbar { width: 14px; }
+  .pbar.bar-1 { height: 11px; }
+  .pbar.bar-2 { height: 17px; }
+  .pbar.bar-3 { height: 23px; }
+  .live-loc-bar { gap: 6px; margin-bottom: 8px; }
+  .map-zone-pill { padding: 6px 11px; font-size: 0.76rem; }
+  .map-frame { padding: 4px; border-radius: 22px; }
+  .real-leaflet-host { height: 54dvh; min-height: 310px; border-radius: 18px; }
+  .map-container { min-height: 310px; border-radius: 18px; }
+  .map-fab-stack { right: 8px; gap: 6px; }
+  .map-fab-stack.top-right { top: 8px; }
+  .map-fab-stack.bottom-right { bottom: 8px; }
+  .map-circle-btn { width: 36px; height: 36px; font-size: 0.98rem; border-width: 2.3px; }
+  .floating-dock {
+    width: calc(100% - 16px);
+    max-width: 420px;
+    justify-content: space-around;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 5px 8px;
+    gap: 2px;
+  }
+  .dock-circle { width: 40px; height: 40px; font-size: 1.08rem; }
+  .dock-label { font-size: 0.62rem; }
 }
 
 @media (max-width: 560px) {
